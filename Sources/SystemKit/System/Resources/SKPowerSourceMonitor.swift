@@ -2,7 +2,6 @@
 
 import Foundation
 #if os(macOS)
-import Darwin
 import IOKit.ps
 #elseif os(watchOS)
 import WatchKit
@@ -102,10 +101,20 @@ public final class SKPowerSourceMonitor {
 
     private static func observeChanges(_ changed: @escaping () -> Void) -> () -> Void {
         #if os(macOS)
-        var token: Int32 = 0
-        let status = notify_register_dispatch(kIOPSNotifyPowerSource, &token, .main) { _ in changed() }
-        if status == NOTIFY_STATUS_OK { return { notify_cancel(token) } }
-        return poll(changed)
+        let callback = PowerSourceCallback(changed)
+        let context = Unmanaged.passUnretained(callback).toOpaque()
+        guard let source = IOPSNotificationCreateRunLoopSource({ context in
+            guard let context else { return }
+            Unmanaged<PowerSourceCallback>.fromOpaque(context).takeUnretainedValue().changed()
+        }, context)?.takeRetainedValue() else { return poll(changed) }
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        return {
+            // IOKit borrows the context until the source is removed.
+            withExtendedLifetime(callback) {
+                CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+                CFRunLoopSourceInvalidate(source)
+            }
+        }
         #elseif os(watchOS)
         let device = WKInterfaceDevice.current()
         let enabled = device.isBatteryMonitoringEnabled
@@ -140,3 +149,13 @@ public final class SKPowerSourceMonitor {
     }
     #endif
 }
+
+#if os(macOS)
+private final class PowerSourceCallback {
+    let changed: () -> Void
+
+    init(_ changed: @escaping () -> Void) {
+        self.changed = changed
+    }
+}
+#endif
