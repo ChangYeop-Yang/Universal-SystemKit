@@ -42,9 +42,13 @@ public final class SKPowerSourceMonitor {
         if handlers.isEmpty {
             stopWatching = watch { [weak self] in self?.refresh() }
         }
-        refresh()
         handlers[id] = handler
-        handler(lastSource ?? .unknown)
+        let initial = read()
+        if lastSource == initial {
+            handler(initial)
+        } else {
+            deliver(initial)
+        }
         return id
     }
 
@@ -58,7 +62,11 @@ public final class SKPowerSourceMonitor {
     }
 
     private func refresh() {
-        let source = read()
+        guard !handlers.isEmpty else { return }
+        deliver(read())
+    }
+
+    private func deliver(_ source: SKPowerSource) {
         guard source != lastSource else { return }
         lastSource = source
         for id in Array(handlers.keys) where lastSource == source {

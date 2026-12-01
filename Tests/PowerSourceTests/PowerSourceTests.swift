@@ -5,6 +5,29 @@ import XCTest
 
 final class PowerSourceTests: XCTestCase {
     @MainActor
+    func testObserverCanStopDuringDelivery() async {
+        var source = SKPowerSource.battery
+        var changed: (() -> Void)?
+        var stops = 0
+        let monitor = SKPowerSourceMonitor(read: { source }, watch: { callback in
+            changed = callback
+            return { stops += 1 }
+        })
+        var values: [SKPowerSource] = []
+        var observerID: UUID?
+        observerID = monitor.addObserver { value in
+            values.append(value)
+            if value == .external, let observerID { monitor.removeObserver(observerID) }
+        }
+        source = .external
+        changed?()
+        source = .unknown
+        changed?()
+        XCTAssertEqual(values, [.battery, .external])
+        XCTAssertEqual(stops, 1)
+    }
+
+    @MainActor
     func testObserverLifecycle() async {
         var source = SKPowerSource.unknown
         var changed: (() -> Void)?
