@@ -8,7 +8,15 @@
 
 For disk space, CPU and memory measurements exposed by `SKSystemResource`, read the additions file alongside the companion result definitions. IOKit return codes are listed separately in `SKIOReturn.swift`.
 
+### Power source changes
+
+On the main actor, call `SKPowerSourceMonitor.shared.addObserver` and keep the returned ID. The handler receives an initial value and subsequent changes. Call `removeObserver` when finished. The last removal releases the system observer.
+
+macOS 10.15 and later distinguish AC, battery and UPS through IOKit. iOS and iPadOS 13 and later and visionOS 1 and later report external power for a charging or full battery. watchOS 6 and later samples battery state every ten seconds while the run loop runs, so short transitions may be missed. A device with no reading returns `.unknown`. tvOS returns `.unsupported`.
+
 ## Contents
+
+- [Power source monitor](SKPowerSourceMonitor.swift)
 
 - [SKIOBattery.swift](SKIOBattery.swift)
 - [SKIOResult.swift](SKIOResult.swift)

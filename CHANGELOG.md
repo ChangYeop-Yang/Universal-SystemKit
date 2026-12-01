@@ -21,6 +21,8 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ## [Unreleased]
 
+- Added power source change observation for macOS, iOS, iPadOS, visionOS, and watchOS.
+
 - Removed the GitHub folder README so the repository homepage displays the project README.
 
 - Added file and directory indexes to the folder READMEs, with a common overview and contents format, API behavior, and platform-specific usage notes.

@@ -6,7 +6,7 @@ name: "🐦 Swift Workflow: Build the Swift Package"
 # Use the Run workflow button to start a build without making a change.
 on:
   push:
-    branches: [main]
+    branches: [main, feature/power-source-monitor]
 
   pull_request:
     branches: [main]
@@ -74,6 +74,9 @@ jobs:
           test -n "$resource"
           plutil -lint "$resource"
           cmp Sources/SystemKit/PrivacyInfo.xcprivacy "$resource"
+
+      - name: Test power source changes
+        run: swift test --filter PowerSourceTests
 
       - name: Test AES migration
         id: migration

@@ -6,7 +6,7 @@ name: "🍎 Apple Platform Builds Workflow: Build for Apple Platforms"
 # Use the Run workflow button to repeat the builds on demand.
 on:
   push:
-    branches: [main]
+    branches: [main, feature/power-source-monitor]
 
   pull_request:
     branches: [main]
