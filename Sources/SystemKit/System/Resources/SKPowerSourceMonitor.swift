@@ -79,9 +79,9 @@ public final class SKPowerSourceMonitor {
         guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let source = IOPSGetProvidingPowerSourceType(snapshot)?.takeUnretainedValue() else { return .unknown }
         switch source as String {
-        case kIOPSACPowerValue: return .external
-        case kIOPSBatteryPowerValue: return .battery
-        case kIOPSUPSPowerValue: return .ups
+        case kIOPMACPowerKey: return .external
+        case kIOPMBatteryPowerKey: return .battery
+        case kIOPMUPSPowerKey: return .ups
         default: return .unknown
         }
         #elseif os(iOS) || os(visionOS) || os(watchOS)
