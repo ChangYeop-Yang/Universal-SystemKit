@@ -21,7 +21,7 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ## [Unreleased]
 
-- Added power source change observation for macOS, iOS, iPadOS, visionOS, and watchOS.
+- Added a [usage guide](Documents/Guide/SKPowerSourceMonitor.md) and power source change observation for macOS, iOS, iPadOS, visionOS, and watchOS.
 
 - Removed the GitHub folder README so the repository homepage displays the project README.
 
