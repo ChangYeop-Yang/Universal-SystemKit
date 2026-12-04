@@ -32,10 +32,10 @@ let package = Package(
     name: InfoPackage.PackageName,
     // The list of minimum versions for platforms supported by the package.
     platforms: [
-        // macOS 10.15 (Catalina) 이상의 운영체제부터 사용이 가능합니다.
+        // Supports macOS Catalina and later.
         .macOS(SupportedPlatform.MacOSVersion.v10_15),
         
-        // iOS 13 이상의 운영체제부터 사용이 가능합니다.
+        // Supports iOS and iPadOS 13 and later.
         .iOS(SupportedPlatform.IOSVersion.v13),
         .tvOS(.v13),
         .watchOS(.v6),
@@ -85,6 +85,8 @@ let package = Package(
                 cSettings: [
                     .headerSearchPath(".")
                 ]),
+        .testTarget(name: "PowerSourceTests", dependencies: [.target(name: InfoPackage.PackageName)],
+                    exclude: ["README.md"]),
         .testTarget(name: "SecurityMigrationTests", dependencies: [.target(name: InfoPackage.PackageObjcName)],
                     exclude: ["README.md"])
     ],

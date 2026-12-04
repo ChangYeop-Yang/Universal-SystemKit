@@ -18,6 +18,7 @@ Each guide covers a library API. For file operations, choose file reads and writ
 - [Network interface details](SKNetworkInterface.md)
 - [Network connectivity changes](SKNetworkMonitor.md)
 - [Privacy services](SKPermission.md)
+- [Power source changes](SKPowerSourceMonitor.md)
 - [Process launch](SKProcess.md)
 - [Process events](SKProcessMonitor.md)
 - [Shared protocol contracts](SKProtocol.md)
