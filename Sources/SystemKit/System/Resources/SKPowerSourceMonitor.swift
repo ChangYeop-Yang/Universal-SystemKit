@@ -20,6 +20,9 @@ public final class SKPowerSourceMonitor {
     public typealias Handler = (SKPowerSource) -> Void
 
     private var handlers: [UUID: Handler] = [:]
+    private var watchID: UUID?
+    private var pending: [(source: SKPowerSource, recipients: [UUID])] = []
+    private var isDelivering = false
     private var lastSource: SKPowerSource?
     private var stopWatching: (() -> Void)?
     private let read: () -> SKPowerSource
@@ -39,37 +42,52 @@ public final class SKPowerSourceMonitor {
     public func addObserver(_ handler: @escaping Handler) -> UUID {
         let id = UUID()
         if handlers.isEmpty {
-            stopWatching = watch { [weak self] in self?.refresh() }
+            watchID = id
+            stopWatching = watch { [weak self] in
+                guard let self, self.watchID == id else { return }
+                self.record(self.read())
+                self.deliverPending()
+            }
         }
-        handlers[id] = handler
         let initial = read()
-        if lastSource == initial {
-            handler(initial)
-        } else {
-            deliver(initial)
-        }
+        record(initial)
+        handlers[id] = handler
+        handler(initial)
+        deliverPending()
         return id
     }
 
     public func removeObserver(_ id: UUID) {
-        handlers.removeValue(forKey: id)
-        if handlers.isEmpty {
-            stopWatching?()
-            stopWatching = nil
-            lastSource = nil
+        guard handlers.removeValue(forKey: id) != nil, handlers.isEmpty else { return }
+        watchID = nil
+        lastSource = nil
+        pending.removeAll()
+        let stop = stopWatching
+        stopWatching = nil
+        stop?()
+    }
+
+    private func record(_ source: SKPowerSource) {
+        guard source != lastSource else { return }
+        lastSource = source
+        if !handlers.isEmpty {
+            pending.append((source, Array(handlers.keys)))
         }
     }
 
-    private func refresh() {
-        guard !handlers.isEmpty else { return }
-        deliver(read())
-    }
-
-    private func deliver(_ source: SKPowerSource) {
-        guard source != lastSource else { return }
-        lastSource = source
-        for id in Array(handlers.keys) where lastSource == source {
-            handlers[id]?(source)
+    private func deliverPending() {
+        guard !isDelivering else { return }
+        isDelivering = true
+        defer { isDelivering = false }
+        // A handler can trigger another change before the other observers receive this one.
+        while !pending.isEmpty {
+            let batch = pending
+            pending.removeAll(keepingCapacity: true)
+            for event in batch {
+                for id in event.recipients {
+                    handlers[id]?(event.source)
+                }
+            }
         }
     }
 

@@ -5,6 +5,53 @@ import XCTest
 
 final class PowerSourceTests: XCTestCase {
     @MainActor
+    func testNestedChangesReachBothObserversInOrder() async {
+        var source = SKPowerSource.battery
+        var changed: (() -> Void)?
+        let monitor = SKPowerSourceMonitor(read: { source }, watch: { callback in
+            changed = callback
+            return {}
+        })
+        var values = [[SKPowerSource](), [SKPowerSource]()]
+        var triggered = false
+        for index in values.indices {
+            _ = monitor.addObserver { value in
+                values[index].append(value)
+                if value == .external && !triggered {
+                    triggered = true
+                    source = .ups
+                    changed?()
+                    source = .external
+                    changed?()
+                }
+            }
+        }
+        source = .external
+        changed?()
+        let expected: [SKPowerSource] = [.battery, .external, .ups, .external]
+        XCTAssertEqual(values, [expected, expected])
+    }
+
+    @MainActor
+    func testOldCallbackCannotNotifyNewSubscription() async {
+        var source = SKPowerSource.battery
+        var callbacks: [() -> Void] = []
+        let monitor = SKPowerSourceMonitor(read: { source }, watch: { callback in
+            callbacks.append(callback)
+            return {}
+        })
+        let old = monitor.addObserver { _ in }
+        monitor.removeObserver(old)
+        var values: [SKPowerSource] = []
+        _ = monitor.addObserver { values.append($0) }
+        source = .external
+        callbacks[0]()
+        XCTAssertEqual(values, [.battery])
+        callbacks[1]()
+        XCTAssertEqual(values, [.battery, .external])
+    }
+
+    @MainActor
     func testObserverCanStopDuringDelivery() async {
         var source = SKPowerSource.battery
         var changed: (() -> Void)?
