@@ -9,14 +9,29 @@ import WatchKit
 import UIKit
 #endif
 
+/// The source of power reported by the device.
 public enum SKPowerSource: Equatable {
-    case battery, external, ups, unknown, unsupported
+    /// The device is running on battery power.
+    case battery
+    /// The device is connected to external power, even if the battery is already full.
+    case external
+    /// An uninterruptible power supply is providing power to the Mac.
+    case ups
+    /// The platform supports monitoring, but the current reading is missing or unrecognized.
+    case unknown
+    /// The monitor has no power source API for this platform.
+    case unsupported
 }
 
-/// Delivers the current source when an observer joins, then reports changes on the main actor.
+/// Reports the current power source and delivers changes on the main actor.
+///
+/// All observers share one system subscription. It starts when the first observer
+/// registers and ends when the last observer is removed.
 @MainActor
 public final class SKPowerSourceMonitor {
+    /// The monitor shared by callers throughout the app.
     public static let shared = SKPowerSourceMonitor()
+    /// A closure that receives the initial power source and each observed change.
     public typealias Handler = (SKPowerSource) -> Void
 
     private var handlers: [UUID: Handler] = [:]
@@ -28,6 +43,12 @@ public final class SKPowerSourceMonitor {
     private let read: () -> SKPowerSource
     private let watch: (@escaping () -> Void) -> (() -> Void)
 
+    /// Creates a monitor with a source reader and a way to watch for changes.
+    ///
+    /// - Parameters:
+    ///   - read: Returns the source at the time of the call.
+    ///   - watch: Starts watching and returns a closure that stops the watch.
+    ///     Call its callback on the main actor when the source needs to be read again.
     internal init(read: @escaping () -> SKPowerSource,
                   watch: @escaping (@escaping () -> Void) -> (() -> Void)) {
         self.read = read
@@ -38,7 +59,15 @@ public final class SKPowerSourceMonitor {
         self.init(read: Self.currentSource, watch: Self.observeChanges)
     }
 
-    /// Keep the returned ID and pass it to removeObserver when observation ends.
+    /// Registers a handler and calls it with the current source before returning.
+    ///
+    /// After the first call, the handler receives a value only when the monitor
+    /// reads a different source. On an unsupported platform, the initial value
+    /// is ``SKPowerSource/unsupported``.
+    ///
+    /// - Parameter handler: A closure the monitor keeps and calls on the main actor
+    ///   until you remove the observer.
+    /// - Returns: The ID to pass to ``removeObserver(_:)`` to end this subscription.
     public func addObserver(_ handler: @escaping Handler) -> UUID {
         let id = UUID()
         if handlers.isEmpty {
@@ -57,6 +86,13 @@ public final class SKPowerSourceMonitor {
         return id
     }
 
+    /// Stops delivery to an observer, including changes still waiting to be delivered.
+    ///
+    /// You can remove an observer from inside its handler. Removing the last
+    /// observer also releases the system subscription.
+    ///
+    /// - Parameter id: The ID returned by ``addObserver(_:)``. An unknown or
+    ///   previously removed ID has no effect.
     public func removeObserver(_ id: UUID) {
         guard handlers.removeValue(forKey: id) != nil, handlers.isEmpty else { return }
         watchID = nil
@@ -67,6 +103,9 @@ public final class SKPowerSourceMonitor {
         stop?()
     }
 
+    /// Saves a new reading and queues it for the observers registered at that point.
+    ///
+    /// - Parameter source: The latest reading. Consecutive equal readings count as one.
     private func record(_ source: SKPowerSource) {
         guard source != lastSource else { return }
         lastSource = source
@@ -75,11 +114,15 @@ public final class SKPowerSourceMonitor {
         }
     }
 
+    /// Delivers queued changes in the order they were recorded.
+    ///
+    /// If a handler triggers another change, the current delivery finishes before
+    /// the next one starts. Looking up each handler just before calling it lets an
+    /// observer leave while a change is being delivered.
     private func deliverPending() {
         guard !isDelivering else { return }
         isDelivering = true
         defer { isDelivering = false }
-        // A handler can trigger another change before the other observers receive this one.
         while !pending.isEmpty {
             let batch = pending
             pending.removeAll(keepingCapacity: true)
@@ -91,6 +134,11 @@ public final class SKPowerSourceMonitor {
         }
     }
 
+    /// Reads the source from IOKit on macOS or from the battery state on iOS,
+    /// iPadOS, visionOS, and watchOS. A charging or full battery indicates external power.
+    ///
+    /// - Returns: The reported source, ``SKPowerSource/unknown`` if the reading is
+    ///   unavailable or unrecognized, or ``SKPowerSource/unsupported`` on other platforms.
     private static func currentSource() -> SKPowerSource {
         #if os(macOS)
         guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
@@ -117,6 +165,14 @@ public final class SKPowerSourceMonitor {
         #endif
     }
 
+    /// Starts listening for system notifications on macOS, iOS, iPadOS, and visionOS.
+    ///
+    /// watchOS uses a timer. macOS also uses a timer if IOKit cannot create a
+    /// notification source. Other platforms do not schedule any callbacks.
+    ///
+    /// - Parameter changed: A closure called on the main thread to request a fresh reading.
+    /// - Returns: A closure that stops notifications or polling. On platforms with
+    ///   battery monitoring, it turns monitoring off only if this call turned it on.
     private static func observeChanges(_ changed: @escaping () -> Void) -> () -> Void {
         #if os(macOS)
         let callback = PowerSourceCallback(changed)
@@ -159,6 +215,12 @@ public final class SKPowerSourceMonitor {
     }
 
     #if os(macOS) || os(watchOS)
+    /// Schedules a check every ten seconds on the main run loop, with one second of tolerance.
+    ///
+    /// A source change that starts and ends between checks can go undetected.
+    ///
+    /// - Parameter changed: A closure that requests a reading each time the timer fires.
+    /// - Returns: A closure that stops the timer.
     private static func poll(_ changed: @escaping () -> Void) -> () -> Void {
         let timer = Timer(timeInterval: 10, repeats: true) { _ in changed() }
         timer.tolerance = 1
@@ -169,6 +231,7 @@ public final class SKPowerSourceMonitor {
 }
 
 #if os(macOS)
+/// Holds the Swift closure passed to IOKit through its context pointer.
 private final class PowerSourceCallback {
     let changed: () -> Void
 

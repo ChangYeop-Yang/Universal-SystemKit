@@ -21,6 +21,8 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ## [Unreleased]
 
+- Documented when power source observers receive updates, how to stop them, and what each reported value means.
+
 - Preserve power source event order during nested callbacks and ignore callbacks from a previous subscription.
 
 - Added a [usage guide](Documents/Guide/SKPowerSourceMonitor.md) and power source change observation for macOS, iOS, iPadOS, visionOS, and watchOS.
