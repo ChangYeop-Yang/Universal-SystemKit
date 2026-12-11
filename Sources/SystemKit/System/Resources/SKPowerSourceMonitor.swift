@@ -42,6 +42,7 @@ public final class SKPowerSourceMonitor {
     private var stopWatching: (() -> Void)?
     private let read: () -> SKPowerSource
     private let watch: (@escaping () -> Void) -> (() -> Void)
+    private let reportUnavailable: () -> Void
 
     /// Creates a monitor with a source reader and a way to watch for changes.
     ///
@@ -49,10 +50,15 @@ public final class SKPowerSourceMonitor {
     ///   - read: Returns the source at the time of the call.
     ///   - watch: Starts watching and returns a closure that stops the watch.
     ///     Call its callback on the main actor when the source needs to be read again.
+    ///   - reportUnavailable: Reports the first unknown reading in a row.
     internal init(read: @escaping () -> SKPowerSource,
-                  watch: @escaping (@escaping () -> Void) -> (() -> Void)) {
+                  watch: @escaping (@escaping () -> Void) -> (() -> Void),
+                  reportUnavailable: @escaping () -> Void = {
+                      logger.warning("[SKPowerSourceMonitor] Could not determine the current power source.")
+                  }) {
         self.read = read
         self.watch = watch
+        self.reportUnavailable = reportUnavailable
     }
 
     private convenience init() {
@@ -112,6 +118,7 @@ public final class SKPowerSourceMonitor {
         if !handlers.isEmpty {
             pending.append((source, Array(handlers.keys)))
         }
+        if source == .unknown { reportUnavailable() }
     }
 
     /// Delivers queued changes in the order they were recorded.
@@ -180,7 +187,10 @@ public final class SKPowerSourceMonitor {
         guard let source = IOPSNotificationCreateRunLoopSource({ context in
             guard let context else { return }
             Unmanaged<PowerSourceCallback>.fromOpaque(context).takeUnretainedValue().changed()
-        }, context)?.takeRetainedValue() else { return poll(changed) }
+        }, context)?.takeRetainedValue() else {
+            logger.warning("[SKPowerSourceMonitor] Could not register for IOKit notifications. Switching to polling.")
+            return poll(changed)
+        }
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         return {
             // IOKit borrows the context until the source is removed.

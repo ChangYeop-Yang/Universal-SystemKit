@@ -21,6 +21,8 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ## [Unreleased]
 
+- Added a warning when a power source reading becomes unavailable and when macOS switches to polling after notification setup fails. The [power source test guide](Tests/PowerSourceTests/README.md) lists the expected readings, warning counts, and failure criteria.
+
 - Documented when power source observers receive updates, how to stop them, and what each reported value means.
 
 - Preserve power source event order during nested callbacks and ignore callbacks from a previous subscription.

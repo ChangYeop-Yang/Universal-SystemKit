@@ -33,7 +33,7 @@ final class PowerSourceTests: XCTestCase {
     }
 
     @MainActor
-    func testOldCallbackCannotNotifyNewSubscription() async {
+    func testOldCallbackCannotNotifyNewSubscription() async throws {
         var source = SKPowerSource.battery
         var callbacks: [() -> Void] = []
         let monitor = SKPowerSourceMonitor(read: { source }, watch: { callback in
@@ -44,10 +44,13 @@ final class PowerSourceTests: XCTestCase {
         monitor.removeObserver(old)
         var values: [SKPowerSource] = []
         _ = monitor.addObserver { values.append($0) }
+        XCTAssertEqual(callbacks.count, 2, "Each subscription should start its own watch.")
+        let oldCallback = try XCTUnwrap(callbacks.first)
+        let newCallback = try XCTUnwrap(callbacks.last)
         source = .external
-        callbacks[0]()
+        oldCallback()
         XCTAssertEqual(values, [.battery])
-        callbacks[1]()
+        newCallback()
         XCTAssertEqual(values, [.battery, .external])
     }
 
@@ -103,8 +106,49 @@ final class PowerSourceTests: XCTestCase {
         monitor.removeObserver(secondID)
         XCTAssertEqual(stops, 1)
         source = .ups
-        let thirdID = monitor.addObserver { XCTAssertEqual($0, .ups) }
+        var third: [SKPowerSource] = []
+        let thirdID = monitor.addObserver { third.append($0) }
+        XCTAssertEqual(third, [.ups], "A new watch must deliver its initial reading before registration returns.")
         XCTAssertEqual(starts, 2)
         monitor.removeObserver(thirdID)
+        XCTAssertEqual(stops, 2)
+    }
+
+    @MainActor
+    func testUnavailableReadingReportsOnceUntilRecoveryOrRestart() async throws {
+        var source = SKPowerSource.battery
+        var changed: (() -> Void)?
+        var warnings = 0
+        let monitor = SKPowerSourceMonitor(read: { source }, watch: { callback in
+            changed = callback
+            return {}
+        }, reportUnavailable: { warnings += 1 })
+        var values: [SKPowerSource] = []
+        let first = monitor.addObserver { values.append($0) }
+        let notify = try XCTUnwrap(changed)
+        XCTAssertEqual(warnings, 0)
+
+        source = .unknown
+        notify()
+        notify()
+        let second = monitor.addObserver { _ in }
+        XCTAssertEqual(warnings, 1, "Repeated reads and a second observer share the same warning.")
+        source = .external
+        notify()
+        XCTAssertEqual(warnings, 1)
+        source = .unknown
+        notify()
+        XCTAssertEqual(warnings, 2)
+        XCTAssertEqual(values, [.battery, .unknown, .external, .unknown])
+        monitor.removeObserver(first)
+        monitor.removeObserver(second)
+
+        let restarted = monitor.addObserver { _ in }
+        XCTAssertEqual(warnings, 3, "A new watch can report its initial unknown reading.")
+        monitor.removeObserver(restarted)
+        source = .unsupported
+        let unsupported = monitor.addObserver { _ in }
+        XCTAssertEqual(warnings, 3, "An unsupported platform is an expected result.")
+        monitor.removeObserver(unsupported)
     }
 }

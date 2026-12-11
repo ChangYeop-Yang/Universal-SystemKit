@@ -4,11 +4,65 @@
 
 ## Overview
 
-The tests use a simulated power source to check the initial value, changes, and observer lifetime without a battery.
+These XCTest cases exercise the public observer API on the main actor. Each test creates its own monitor. A local variable supplies the current power source, and the test calls the watch callback to simulate a system notification. This lets a test deliver two changes within one handler call or fire an old callback after a watch ends. The tests need no battery, timer, or sleep.
 
 ## Contents
 
-- [Power source tests](PowerSourceTests.swift)
+- [PowerSourceTests.swift](PowerSourceTests.swift) contains the five cases below.
+
+## ▶️ Run the suite
+
+From the package root on macOS with Xcode, run:
+
+```sh
+swift test --filter PowerSourceTests
+```
+
+Check that XCTest reports five tests and zero failures. To repeat a single case, use its full name, for example:
+
+```sh
+swift test --filter PowerSourceTests.testOldCallbackCannotNotifyNewSubscription
+```
+
+## 🧪 Cases and failure criteria
+
+### `testObserverLifecycle`
+
+Two observers join the same watch at different times. The test counts system starts and stops and records each observer’s values.
+
+| Action | Expected result | What a failure can reveal |
+| --- | --- | --- |
+| Register the first observer at `.unknown`, change to `.external`, register the second, and signal `.external` again. | One system start. The first observer receives `[.unknown, .external]`. The second starts at `.external`. | A second start means observers are opening separate watches. An extra `.external` means an unchanged reading was delivered twice. |
+| Remove the first observer, then signal `.battery`. | Zero stops so far. Only the second observer receives `.battery`, giving it `[.external, .battery]`. | A stop here cuts off an active observer. A third value for the first observer means removal did not take effect. |
+| Remove the second observer twice. Register a third at `.ups`, then remove it. | The repeated removal leaves the stop count at one. Registration immediately delivers `[.ups]` and raises the start count to two. The final removal raises the stop count to two. | An empty list or an old value exposes a missing or stale initial reading. An extra stop exposes duplicate cleanup. |
+
+### `testNestedChangesReachBothObserversInOrder`
+
+Both observers start at `.battery`. When the first handler to receive `.external` runs, it signals `.ups` and then `.external` before returning. Each observer must receive exactly `[.battery, .external, .ups, .external]`. If one sees `.ups` before the first `.external`, delivery of a nested change overtook the original change. A missing `.ups` means an intermediate reading was lost. Either handler can run first.
+
+### `testOldCallbackCannotNotifyNewSubscription`
+
+Register and remove one observer, then register another at `.battery`. The test expects two watch callbacks. Set the reader to `.external` and invoke the old callback first. The new observer’s list must still be `[.battery]`. Invoke the new callback and the list must become `[.battery, .external]`. The first check catches a stopped watch delivering to a new subscriber. The second catches a monitor that also ignores the active watch.
+
+### `testObserverCanStopDuringDelivery`
+
+A single observer starts at `.battery` and removes itself from inside its handler when it receives `.external`. The test then signals `.unknown` through the saved callback. The final list must be `[.battery, .external]` and the stop count must be one. A third value means delivery continued after removal. A stop count of zero means the last observer left the watch running.
+
+### `testUnavailableReadingReportsOnceUntilRecoveryOrRestart`
+
+The test counts calls to the monitor’s warning callback. It also records delivered readings so a change to the logging policy cannot silently hide an unavailable reading from observers.
+
+| Action | Total warnings | Failure signal |
+| --- | ---: | --- |
+| Start at `.battery`. | 0 | A normal reading produced a warning. |
+| Signal `.unknown` twice, then add a second observer while the reading is still unknown. | 1 | Zero means the first failure was silent. More than one means a repeat read or another observer repeated the warning. |
+| Recover to `.external`, then signal `.unknown` again. | 1 after recovery, 2 after the next failure | Recovery itself produced a warning, or the next failure went unreported. The first observer must have received exactly `[.battery, .unknown, .external, .unknown]`. |
+| Remove both observers and start a new watch while the reading is still `.unknown`. | 3 | The previous watch suppressed the new watch’s first warning. |
+| End that watch and start another at `.unsupported`. | 3 | Expected lack of platform support was reported as a read failure. |
+
+## 🔎 Coverage limits
+
+The assertions cover observer delivery, watch lifetime, and the decision to request a read warning. The suite uses an injected reader and watch. Verifying IOKit notification registration and its fallback to polling, physical power changes, watchOS timer timing, or output from the app’s configured log handler requires a separate integration or device check.
 
 ---
 
