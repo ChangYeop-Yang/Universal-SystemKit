@@ -1,29 +1,29 @@
 // Copyright © 2026 Universal SystemKit. All rights reserved.
 
 #if os(macOS)
-import IOKit
+import Darwin
 import XCTest
 @testable import SystemKit
 
 extension PowerSourceTests {
     func testBatteryServiceLifetime() {
-        var releases: [io_service_t] = []
+        var releases: [mach_port_t] = []
         var errors: [SKIOBatteryError] = []
         var reader = SKIOBattery(acquire: { 42 }, release: { handle in
             releases.append(handle)
-            return kIOReturnSuccess
+            return KERN_SUCCESS
         }, report: { errors.append($0) })
-        XCTAssertEqual(reader.open(), kIOReturnSuccess)
+        XCTAssertEqual(reader.open(), KERN_SUCCESS)
         XCTAssertEqual(reader.open(), kIOReturnStillOpen)
         var copy = reader
-        XCTAssertEqual(reader.close(), kIOReturnSuccess)
+        XCTAssertEqual(reader.close(), KERN_SUCCESS)
         XCTAssertTrue(releases.isEmpty)
-        XCTAssertEqual(copy.close(), kIOReturnSuccess)
+        XCTAssertEqual(copy.close(), KERN_SUCCESS)
         XCTAssertEqual(copy.close(), kIOReturnNotOpen)
         XCTAssertEqual(releases, [42])
         XCTAssertEqual(errors, [.alreadyOpen, .notOpen])
-        XCTAssertEqual(reader.open(), kIOReturnSuccess)
-        XCTAssertEqual(reader.close(), kIOReturnSuccess)
+        XCTAssertEqual(reader.open(), KERN_SUCCESS)
+        XCTAssertEqual(reader.close(), KERN_SUCCESS)
         XCTAssertEqual(releases, [42, 42])
     }
 
@@ -32,9 +32,9 @@ extension PowerSourceTests {
         func readAndReturn() {
             var reader = SKIOBattery(acquire: { 5 }, release: { _ in
                 releases += 1
-                return kIOReturnSuccess
+                return KERN_SUCCESS
             }, report: { XCTFail($0.message) })
-            XCTAssertEqual(reader.open(), kIOReturnSuccess)
+            XCTAssertEqual(reader.open(), KERN_SUCCESS)
         }
         readAndReturn()
         XCTAssertEqual(releases, 1)
@@ -42,19 +42,19 @@ extension PowerSourceTests {
 
     func testBatteryServiceFailures() {
         var errors: [SKIOBatteryError] = []
-        var handle: io_service_t = 0
+        var handle: mach_port_t = 0
         var reader = SKIOBattery(acquire: { handle }, release: { _ in kIOReturnError },
                                  report: { errors.append($0) })
         XCTAssertEqual(reader.open(), kIOReturnNotFound)
         XCTAssertEqual(reader.charge(), -1)
         handle = 1
-        XCTAssertEqual(reader.open(), kIOReturnSuccess)
+        XCTAssertEqual(reader.open(), KERN_SUCCESS)
         XCTAssertEqual(reader.close(), kIOReturnError)
         XCTAssertEqual(errors, [.serviceUnavailable, .notOpen, .releaseFailed(kIOReturnError)])
     }
 
     func testBatterySnapshotAndCoding() throws {
-        let reader = SKIOBattery(acquire: { 0 }, release: { _ in kIOReturnSuccess },
+        let reader = SKIOBattery(acquire: { 0 }, release: { _ in KERN_SUCCESS },
                                  report: { XCTFail($0.message) }, snapshot: [
                                     "CurrentCapacity": 29, "MaxCapacity": 100, "DesignCapacity": 5000,
                                     "CycleCount": 77, "DesignCycleCount9C": 1000, "Temperature": 2510,
@@ -83,7 +83,7 @@ extension PowerSourceTests {
 
     func testBatteryInvalidReadings() {
         var errors: [SKIOBatteryError] = []
-        let reader = SKIOBattery(acquire: { 0 }, release: { _ in kIOReturnSuccess },
+        let reader = SKIOBattery(acquire: { 0 }, release: { _ in KERN_SUCCESS },
                                  report: { errors.append($0) }, snapshot: [
                                     "MaxCapacity": "invalid", "TimeRemaining": 65_535
                                  ])
