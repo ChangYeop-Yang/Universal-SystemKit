@@ -75,6 +75,9 @@ jobs:
           plutil -lint "$resource"
           cmp Sources/SystemKit/PrivacyInfo.xcprivacy "$resource"
 
+      - name: Test power source changes
+        run: swift test --filter PowerSourceTests
+
       - name: Test AES migration
         id: migration
         run: |

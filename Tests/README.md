@@ -8,6 +8,8 @@ The package test target checks whether a Swift CommonCrypto implementation can r
 
 ## Contents
 
+- [Power source tests](PowerSourceTests/README.md)
+
 - [SecurityMigrationTests](SecurityMigrationTests/README.md)
 
 ---

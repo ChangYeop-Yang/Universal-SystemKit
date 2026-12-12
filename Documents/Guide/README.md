@@ -9,6 +9,7 @@ Each guide covers a library API. For file operations, choose file reads and writ
 ## Contents
 
 - [Asynchronous Operation state](SKAsyncOperation.md)
+- [Battery readings on macOS](SKIOBattery.md)
 - [Crash report collection](SKCrashReporter.md)
 - [File reads and writes](SKDispatchFile.md)
 - [File change events](SKDispatchFileMonitor.md)
@@ -18,6 +19,7 @@ Each guide covers a library API. For file operations, choose file reads and writ
 - [Network interface details](SKNetworkInterface.md)
 - [Network connectivity changes](SKNetworkMonitor.md)
 - [Privacy services](SKPermission.md)
+- [Power source changes](SKPowerSourceMonitor.md)
 - [Process launch](SKProcess.md)
 - [Process events](SKProcessMonitor.md)
 - [Shared protocol contracts](SKProtocol.md)
