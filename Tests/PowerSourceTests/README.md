@@ -4,11 +4,11 @@
 
 ## Overview
 
-These XCTest cases exercise the public observer API on the main actor. Each test creates its own monitor. A local variable supplies the current power source, and the test calls the watch callback to simulate a system notification. This lets a test deliver two changes within one handler call or fire an old callback after a watch ends. The tests need no battery, timer, or sleep.
+The suite checks class identity and exercises the observer API on the main actor. Each observer test creates its own monitor. A local variable supplies the current power source, and the test calls the watch callback to simulate a system notification. This lets a test deliver two changes within one handler call or fire an old callback after a watch ends. The tests need no battery, timer, or sleep.
 
 ## Contents
 
-- [PowerSourceTests.swift](PowerSourceTests.swift) contains the six cases below.
+- [PowerSourceTests.swift](PowerSourceTests.swift) contains the seven cases below.
 
 ## ▶️ Run the suite
 
@@ -18,13 +18,17 @@ From the package root on macOS with Xcode, run:
 swift test --filter PowerSourceTests
 ```
 
-Check that XCTest reports six tests and zero failures. To repeat a single case, use its full name, for example:
+Check that XCTest reports seven tests and zero failures. To repeat a single case, use its full name, for example:
 
 ```sh
 swift test --filter PowerSourceTests.testOldCallbackCannotNotifyNewSubscription
 ```
 
 ## 🧪 Cases and failure criteria
+
+### `testMonitorClassIdentity`
+
+Read the monitor type through `SKClass.Type` outside the main actor. The label must be `com.SystemKit.SKPowerSourceMonitor`, and the identifier must parse as a UUID and match the fixed value in the test. Removing protocol support prevents the test from compiling. A malformed or newly generated identifier fails the UUID checks.
 
 ### `testObserverLifecycle`
 

@@ -12,6 +12,8 @@ For disk space, CPU and memory measurements exposed by `SKSystemResource`, read 
 
 For a complete subscription example, see the [power source guide](../../../../Documents/Guide/SKPowerSourceMonitor.md).
 
+`SKPowerSourceMonitor` conforms to `SKClass`. Its static `label` is `com.SystemKit.SKPowerSourceMonitor`. Its static `identifier` is a fixed UUID string for the type. Both properties are available outside the main actor.
+
 On the main actor, call `SKPowerSourceMonitor.shared.addObserver` and keep the returned ID. The handler receives an initial value and subsequent changes. Call `removeObserver` when finished. The last removal releases the system observer.
 
 macOS 10.15 and later distinguish AC, battery and UPS through IOKit. iOS and iPadOS 13 and later and visionOS 1 and later report external power for a charging or full battery. watchOS 6 and later samples battery state every ten seconds while the run loop runs, so short transitions may be missed. A device with no reading returns `.unknown`. tvOS returns `.unsupported`.

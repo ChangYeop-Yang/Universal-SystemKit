@@ -43,7 +43,12 @@ enum SKPowerSourceError: Error, Equatable {
 /// All observers share one system subscription. It starts when the first observer
 /// registers and ends when the last observer is removed.
 @MainActor
-public final class SKPowerSourceMonitor {
+public final class SKPowerSourceMonitor: SKClass {
+    /// The SystemKit label for this monitor type.
+    public nonisolated static let label = "com.SystemKit.SKPowerSourceMonitor"
+    /// A stable UUID for the monitor type. Each observer receives its own ID.
+    public nonisolated static let identifier = "8E9B8EFD-C6D3-4E7D-8421-2566E5FEC910"
+
     /// The monitor shared by callers throughout the app.
     public static let shared = SKPowerSourceMonitor()
     /// A closure that receives the initial power source and each observed change.

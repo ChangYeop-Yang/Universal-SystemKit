@@ -4,6 +4,13 @@ import XCTest
 @testable import SystemKit
 
 final class PowerSourceTests: XCTestCase {
+    func testMonitorClassIdentity() throws {
+        let monitor: SKClass.Type = SKPowerSourceMonitor.self
+        XCTAssertEqual(monitor.label, "com.SystemKit.SKPowerSourceMonitor")
+        let identifier = try XCTUnwrap(UUID(uuidString: monitor.identifier))
+        XCTAssertEqual(identifier.uuidString, "8E9B8EFD-C6D3-4E7D-8421-2566E5FEC910")
+    }
+
     @MainActor
     func testNestedChangesReachBothObserversInOrder() async {
         var source = SKPowerSource.battery
