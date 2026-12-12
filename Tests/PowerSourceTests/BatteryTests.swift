@@ -4,6 +4,11 @@
 import Darwin
 import XCTest
 @testable import SystemKit
+// Darwin also exports these names. Use the return codes defined by this package.
+import let SystemKit.kIOReturnError
+import let SystemKit.kIOReturnNotFound
+import let SystemKit.kIOReturnNotOpen
+import let SystemKit.kIOReturnStillOpen
 
 extension PowerSourceTests {
     func testBatteryServiceLifetime() {
