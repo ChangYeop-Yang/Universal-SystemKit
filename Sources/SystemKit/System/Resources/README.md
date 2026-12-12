@@ -16,6 +16,8 @@ On the main actor, call `SKPowerSourceMonitor.shared.addObserver` and keep the r
 
 macOS 10.15 and later distinguish AC, battery and UPS through IOKit. iOS and iPadOS 13 and later and visionOS 1 and later report external power for a charging or full battery. watchOS 6 and later samples battery state every ten seconds while the run loop runs, so short transitions may be missed. A device with no reading returns `.unknown`. tvOS returns `.unsupported`.
 
+The monitor sends recoverable failures to one internal `reportError` handler. It logs `SKPowerSourceError` values as warnings. A failed IOKit registration starts polling. An unavailable reading produces one warning per run of consecutive unknown readings. The observer continues to receive `SKPowerSource` values.
+
 ## Contents
 
 - [Power source monitor](SKPowerSourceMonitor.swift)

@@ -118,37 +118,69 @@ final class PowerSourceTests: XCTestCase {
     func testUnavailableReadingReportsOnceUntilRecoveryOrRestart() async throws {
         var source = SKPowerSource.battery
         var changed: (() -> Void)?
-        var warnings = 0
+        var errors: [SKPowerSourceError] = []
         let monitor = SKPowerSourceMonitor(read: { source }, watch: { callback in
             changed = callback
             return {}
-        }, reportUnavailable: { warnings += 1 })
+        }, reportError: { errors.append($0) })
         var values: [SKPowerSource] = []
         let first = monitor.addObserver { values.append($0) }
         let notify = try XCTUnwrap(changed)
-        XCTAssertEqual(warnings, 0)
+        XCTAssertEqual(errors, [])
 
         source = .unknown
         notify()
         notify()
         let second = monitor.addObserver { _ in }
-        XCTAssertEqual(warnings, 1, "Repeated reads and a second observer share the same warning.")
+        XCTAssertEqual(errors, [.readingUnavailable])
         source = .external
         notify()
-        XCTAssertEqual(warnings, 1)
+        XCTAssertEqual(errors, [.readingUnavailable])
         source = .unknown
         notify()
-        XCTAssertEqual(warnings, 2)
+        XCTAssertEqual(errors, [.readingUnavailable, .readingUnavailable])
         XCTAssertEqual(values, [.battery, .unknown, .external, .unknown])
         monitor.removeObserver(first)
         monitor.removeObserver(second)
 
         let restarted = monitor.addObserver { _ in }
-        XCTAssertEqual(warnings, 3, "A new watch can report its initial unknown reading.")
+        let expected = Array(repeating: SKPowerSourceError.readingUnavailable, count: 3)
+        XCTAssertEqual(errors, expected)
         monitor.removeObserver(restarted)
         source = .unsupported
         let unsupported = monitor.addObserver { _ in }
-        XCTAssertEqual(warnings, 3, "An unsupported platform is an expected result.")
+        XCTAssertEqual(errors, expected, "An unsupported platform is an expected result.")
         monitor.removeObserver(unsupported)
+    }
+
+    @MainActor
+    func testRegistrationFailureStartsSharedPolling() async throws {
+        var source = SKPowerSource.unknown
+        var errors: [SKPowerSourceError] = []
+        var tick: (() -> Void)?
+        var starts = 0
+        var stops = 0
+        let monitor = SKPowerSourceMonitor(read: { source }, watch: { _ in nil }, startPolling: { callback in
+            starts += 1
+            tick = callback
+            return { stops += 1 }
+        }, reportError: { errors.append($0) })
+
+        var values: [SKPowerSource] = []
+        let first = monitor.addObserver { _ in }
+        let second = monitor.addObserver { values.append($0) }
+        XCTAssertEqual(starts, 1)
+        XCTAssertEqual(errors, [.notificationRegistrationFailed, .readingUnavailable])
+        monitor.removeObserver(first)
+        XCTAssertEqual(stops, 0)
+
+        let check = try XCTUnwrap(tick)
+        check()
+        source = .battery
+        check()
+        XCTAssertEqual(values, [.unknown, .battery])
+        XCTAssertEqual(errors, [.notificationRegistrationFailed, .readingUnavailable])
+        monitor.removeObserver(second)
+        XCTAssertEqual(stops, 1)
     }
 }

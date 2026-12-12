@@ -23,6 +23,21 @@ public enum SKPowerSource: Equatable {
     case unsupported
 }
 
+/// A recoverable failure that the monitor reports while observation continues.
+enum SKPowerSourceError: Error, Equatable {
+    case readingUnavailable
+    case notificationRegistrationFailed
+
+    var message: String {
+        switch self {
+        case .readingUnavailable:
+            return "Could not determine the current power source."
+        case .notificationRegistrationFailed:
+            return "Could not register for IOKit notifications. Switching to polling."
+        }
+    }
+}
+
 /// Reports the current power source and delivers changes on the main actor.
 ///
 /// All observers share one system subscription. It starts when the first observer
@@ -41,24 +56,27 @@ public final class SKPowerSourceMonitor {
     private var lastSource: SKPowerSource?
     private var stopWatching: (() -> Void)?
     private let read: () -> SKPowerSource
-    private let watch: (@escaping () -> Void) -> (() -> Void)
-    private let reportUnavailable: () -> Void
+    private let watch: (@escaping () -> Void) -> (() -> Void)?
+    private let startPolling: @MainActor (@escaping () -> Void) -> (() -> Void)
+    private let reportError: (SKPowerSourceError) -> Void
 
     /// Creates a monitor with a source reader and a way to watch for changes.
     ///
     /// - Parameters:
     ///   - read: Returns the source at the time of the call.
-    ///   - watch: Starts watching and returns a closure that stops the watch.
-    ///     Call its callback on the main actor when the source needs to be read again.
-    ///   - reportUnavailable: Reports the first unknown reading in a row.
+    ///   - watch: Returns a stop closure, or `nil` if notification setup fails.
+    ///   - startPolling: Starts periodic checks after a setup failure and returns a stop closure.
+    ///   - reportError: Receives setup failures and the first unknown reading in each series.
     internal init(read: @escaping () -> SKPowerSource,
-                  watch: @escaping (@escaping () -> Void) -> (() -> Void),
-                  reportUnavailable: @escaping () -> Void = {
-                      logger.warning("[SKPowerSourceMonitor] Could not determine the current power source.")
+                  watch: @escaping (@escaping () -> Void) -> (() -> Void)?,
+                  startPolling: @escaping @MainActor (@escaping () -> Void) -> (() -> Void) = { poll($0) },
+                  reportError: @escaping (SKPowerSourceError) -> Void = { error in
+                      logger.warning("[SKPowerSourceMonitor] \(error.message)")
                   }) {
         self.read = read
         self.watch = watch
-        self.reportUnavailable = reportUnavailable
+        self.startPolling = startPolling
+        self.reportError = reportError
     }
 
     private convenience init() {
@@ -78,10 +96,16 @@ public final class SKPowerSourceMonitor {
         let id = UUID()
         if handlers.isEmpty {
             watchID = id
-            stopWatching = watch { [weak self] in
+            let changed = { [weak self] in
                 guard let self, self.watchID == id else { return }
                 self.record(self.read())
                 self.deliverPending()
+            }
+            if let stop = watch(changed) {
+                stopWatching = stop
+            } else {
+                stopWatching = startPolling(changed)
+                reportError(.notificationRegistrationFailed)
             }
         }
         let initial = read()
@@ -118,7 +142,7 @@ public final class SKPowerSourceMonitor {
         if !handlers.isEmpty {
             pending.append((source, Array(handlers.keys)))
         }
-        if source == .unknown { reportUnavailable() }
+        if source == .unknown { reportError(.readingUnavailable) }
     }
 
     /// Delivers queued changes in the order they were recorded.
@@ -178,9 +202,9 @@ public final class SKPowerSourceMonitor {
     /// notification source. Other platforms do not schedule any callbacks.
     ///
     /// - Parameter changed: A closure called on the main thread to request a fresh reading.
-    /// - Returns: A closure that stops notifications or polling. On platforms with
+    /// - Returns: `nil` if IOKit setup fails, or a closure that stops observation. On platforms with
     ///   battery monitoring, it turns monitoring off only if this call turned it on.
-    private static func observeChanges(_ changed: @escaping () -> Void) -> () -> Void {
+    private static func observeChanges(_ changed: @escaping () -> Void) -> (() -> Void)? {
         #if os(macOS)
         let callback = PowerSourceCallback(changed)
         let context = Unmanaged.passUnretained(callback).toOpaque()
@@ -188,8 +212,7 @@ public final class SKPowerSourceMonitor {
             guard let context else { return }
             Unmanaged<PowerSourceCallback>.fromOpaque(context).takeUnretainedValue().changed()
         }, context)?.takeRetainedValue() else {
-            logger.warning("[SKPowerSourceMonitor] Could not register for IOKit notifications. Switching to polling.")
-            return poll(changed)
+            return nil
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         return {
@@ -224,7 +247,6 @@ public final class SKPowerSourceMonitor {
         #endif
     }
 
-    #if os(macOS) || os(watchOS)
     /// Schedules a check every ten seconds on the main run loop, with one second of tolerance.
     ///
     /// A source change that starts and ends between checks can go undetected.
@@ -237,7 +259,6 @@ public final class SKPowerSourceMonitor {
         RunLoop.main.add(timer, forMode: .common)
         return { timer.invalidate() }
     }
-    #endif
 }
 
 #if os(macOS)

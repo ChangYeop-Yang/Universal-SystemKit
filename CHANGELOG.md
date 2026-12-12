@@ -21,6 +21,8 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ## [Unreleased]
 
+- Centralized power source warnings in one handler using `SKPowerSourceError`. Added a test for shared polling and error order when notification setup and the first reading both fail.
+
 - Added a warning when a power source reading becomes unavailable and when macOS switches to polling after notification setup fails. The [power source test guide](Tests/PowerSourceTests/README.md) lists the expected readings, warning counts, and failure criteria.
 
 - Documented when power source observers receive updates, how to stop them, and what each reported value means.

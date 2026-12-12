@@ -8,7 +8,7 @@ These XCTest cases exercise the public observer API on the main actor. Each test
 
 ## Contents
 
-- [PowerSourceTests.swift](PowerSourceTests.swift) contains the five cases below.
+- [PowerSourceTests.swift](PowerSourceTests.swift) contains the six cases below.
 
 ## ▶️ Run the suite
 
@@ -18,7 +18,7 @@ From the package root on macOS with Xcode, run:
 swift test --filter PowerSourceTests
 ```
 
-Check that XCTest reports five tests and zero failures. To repeat a single case, use its full name, for example:
+Check that XCTest reports six tests and zero failures. To repeat a single case, use its full name, for example:
 
 ```sh
 swift test --filter PowerSourceTests.testOldCallbackCannotNotifyNewSubscription
@@ -50,9 +50,9 @@ A single observer starts at `.battery` and removes itself from inside its handle
 
 ### `testUnavailableReadingReportsOnceUntilRecoveryOrRestart`
 
-The test counts calls to the monitor’s warning callback. It also records delivered readings so a change to the logging policy cannot silently hide an unavailable reading from observers.
+The test captures each error sent to `reportError`. Every entry must be `.readingUnavailable`. A different case fails the test even if the count matches. It also records delivered readings so a change to the logging policy cannot silently hide an unavailable reading from observers.
 
-| Action | Total warnings | Failure signal |
+| Action | Total errors | Failure signal |
 | --- | ---: | --- |
 | Start at `.battery`. | 0 | A normal reading produced a warning. |
 | Signal `.unknown` twice, then add a second observer while the reading is still unknown. | 1 | Zero means the first failure was silent. More than one means a repeat read or another observer repeated the warning. |
@@ -60,9 +60,19 @@ The test counts calls to the monitor’s warning callback. It also records deliv
 | Remove both observers and start a new watch while the reading is still `.unknown`. | 3 | The previous watch suppressed the new watch’s first warning. |
 | End that watch and start another at `.unsupported`. | 3 | Expected lack of platform support was reported as a read failure. |
 
+### `testRegistrationFailureStartsSharedPolling`
+
+The simulated watch returns `nil` to model a failed IOKit registration. The reader starts at `.unknown`. A manual callback replaces the timer so each check runs at a known point.
+
+| Action | Expected result | Failure signal |
+| --- | --- | --- |
+| Register two observers. | Polling starts once. The error list is exactly `[.notificationRegistrationFailed, .readingUnavailable]`. | Two starts mean the observers failed to share a timer. A missing or reversed entry means the monitor lost the order of the setup and read failures. |
+| Remove the first observer and trigger a check while the source is still unknown. Then change to `.battery` and check again. | Zero stops after the first removal. The second observer receives `[.unknown, .battery]`. The error list stays the same. | A missing callback or battery reading exposes a broken fallback. An extra error means the monitor reported the same failure again. |
+| Remove the last observer. | Exactly one stop. | Zero stops would leave the timer running. Multiple stops indicate repeated cleanup. |
+
 ## 🔎 Coverage limits
 
-The assertions cover observer delivery, watch lifetime, and the decision to request a read warning. The suite uses an injected reader and watch. Verifying IOKit notification registration and its fallback to polling, physical power changes, watchOS timer timing, or output from the app’s configured log handler requires a separate integration or device check.
+The suite checks observer delivery, error types and order, and the start and stop of simulated polling. Tests capture errors before the default handler writes to the log. Actual IOKit registration, physical power changes, timer timing, and log output depend on the device and the app’s logging setup.
 
 ---
 
