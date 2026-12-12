@@ -3,7 +3,9 @@
 #if os(macOS)
 import Darwin
 import XCTest
-@testable import SystemKit
+@testable import struct SystemKit.SKIOBattery
+@testable import struct SystemKit.SKIOBatteryResult
+@testable import enum SystemKit.SKIOBatteryError
 // Darwin also exports these names. Use the return codes defined by this package.
 import let SystemKit.kIOReturnError
 import let SystemKit.kIOReturnNotFound

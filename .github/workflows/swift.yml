@@ -1,4 +1,3 @@
-# Copyright © 2026 Universal SystemKit. All rights reserved.
 # Copyright (c) 2026 ChangYeop-Yang. All rights reserved.
 
 name: "🐦 Swift Workflow: Build the Swift Package"
@@ -77,21 +76,7 @@ jobs:
           cmp Sources/SystemKit/PrivacyInfo.xcprivacy "$resource"
 
       - name: Test power source changes
-        shell: bash
-        run: |
-          log="$RUNNER_TEMP/power-source-tests.log"
-          if ! swift test --filter PowerSourceTests 2>&1 | tee "$log"; then
-            python3 - "$log" <<'PYTHON'
-          import pathlib
-          import sys
-
-          lines = pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
-          errors = [line for line in lines if "error:" in line or "failed:" in line]
-          for line in (errors or lines[-5:])[:8]:
-              print("::error title=PowerSourceTests::" + line.replace("%", "%25"))
-          PYTHON
-            exit 1
-          fi
+        run: swift test --filter PowerSourceTests
 
       - name: Test AES migration
         id: migration
