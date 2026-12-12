@@ -8,6 +8,10 @@
 
 For disk space, CPU and memory measurements exposed by `SKSystemResource`, read the additions file alongside the companion result definitions. IOKit return codes are listed separately in `SKIOReturn.swift`.
 
+### Battery readings on macOS
+
+Use `SKIOBatteryResult()` for a single snapshot or open an `SKIOBattery` reader for repeated measurements. The reader is a value type. Its internal service owner conforms to `SKClass` and supplies the fixed label and identifier. Copies of an open reader share one service reference. See the [battery guide](../../../../Documents/Guide/SKIOBattery.md) for cleanup and missing values.
+
 ### Power source changes
 
 For a complete subscription example, see the [power source guide](../../../../Documents/Guide/SKPowerSourceMonitor.md).

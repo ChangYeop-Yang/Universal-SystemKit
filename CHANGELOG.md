@@ -21,6 +21,8 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ## [Unreleased]
 
+- Fixed battery service ownership and property leaks on macOS. `SKIOBatteryResult` reads one snapshot per request. Invalid charge and time estimates now return `-1` and `--:--`. The new `maxCapacity` spelling preserves the original API and stored key. [Battery guide](Documents/Guide/SKIOBattery.md)
+
 - Added `SKClass` support to `SKPowerSourceMonitor` with a static label and a fixed UUID string for the type.
 
 - Centralized power source warnings in one handler using `SKPowerSourceError`. Added a test for shared polling and error order when notification setup and the first reading both fail.

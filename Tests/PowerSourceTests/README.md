@@ -8,7 +8,8 @@ The suite checks class identity and exercises the observer API on the main actor
 
 ## Contents
 
-- [PowerSourceTests.swift](PowerSourceTests.swift) contains the seven cases below.
+- [PowerSourceTests.swift](PowerSourceTests.swift) covers class identity and observation in seven cases.
+- [BatteryTests.swift](BatteryTests.swift) covers service ownership, readings, and saved results in five macOS cases.
 
 ## ▶️ Run the suite
 
@@ -18,7 +19,7 @@ From the package root on macOS with Xcode, run:
 swift test --filter PowerSourceTests
 ```
 
-Check that XCTest reports seven tests and zero failures. To repeat a single case, use its full name, for example:
+Check that XCTest reports twelve tests on macOS and zero failures. To repeat a single case, use its full name, for example:
 
 ```sh
 swift test --filter PowerSourceTests.testOldCallbackCannotNotifyNewSubscription
@@ -74,7 +75,38 @@ The simulated watch returns `nil` to model a failed IOKit registration. The read
 | Remove the first observer and trigger a check while the source is still unknown. Then change to `.battery` and check again. | Zero stops after the first removal. The second observer receives `[.unknown, .battery]`. The error list stays the same. | A missing callback or battery reading exposes a broken fallback. An extra error means the monitor reported the same failure again. |
 | Remove the last observer. | Exactly one stop. | Zero stops would leave the timer running. Multiple stops indicate repeated cleanup. |
 
+## 🔋 Battery readings on macOS
+
+The tests supply fake service handles and property tables. The release callback records which handles the reader gives back. The tables contain values in the same units as the registry keys.
+
+### `testBatteryServiceLifetime`
+
+Open handle 42 twice. The second call must return `kIOReturnStillOpen`. Copy the open reader and close the original. The release list must still be empty. Closing the copy releases 42 once. A second close returns `kIOReturnNotOpen`. The errors must be exactly `[.alreadyOpen, .notOpen]`. Reopening and closing the original adds one more release. An early release leaves the copy with an invalid handle. An extra release could affect a later user of the same handle.
+
+### `testBatteryAutomaticCleanup`
+
+A local reader opens handle 5 and leaves scope without an explicit close. Expect exactly one release when the function returns. Zero indicates a leaked reference. More than one indicates duplicate cleanup.
+
+### `testBatteryServiceFailures`
+
+Return handle zero, attempt a charge read, then retry with a valid handle whose release fails. Expect `kIOReturnNotFound`, a charge of `-1`, a successful retry, and `kIOReturnError` from close. The errors must arrive in order as `.serviceUnavailable`, `.notOpen`, and `.releaseFailed(kIOReturnError)`. A second release error would indicate an unsafe retry during cleanup.
+
+### `testBatterySnapshotAndCoding`
+
+| Input | Expected result | Failure signal |
+| --- | --- | --- |
+| Current 29, maximum 100, design 5000 | 29% and design capacity 5000 | A result of 28% indicates rounding loss. Using the design value mixes scales. |
+| Temperature 2510 and time 65 | 26 °C, 78 °F, 299 K, and `1:05` | Different values can expose rounding before conversion or missing minute padding. |
+| External power and charging enabled, full flag off, cycle counts 77 and 1000 | Both connection and charging flags true, full flag false, counts 77 and 1000 | A swapped flag or count points to the wrong registry key. |
+| Encode the result and decode it again | The stored key is `maxCapactiy` with value 100. The decoded `maxCapacity` is 100. | Adding a second key or dropping the original key breaks the expected storage format. |
+
+### `testBatteryInvalidReadings`
+
+Omit current capacity, give maximum capacity a string, and set the time to 65535. Expect `-1`, `Int.min`, and `--:--` respectively. Zero of 100 must yield 0%, and one of three must yield 33%. A zero maximum or a current value above the maximum must yield -1. Expect two property errors in key order followed by two capacity errors. A nonfinite percentage, a time of 1092 hours, or an extra error for the unknown time fails the test.
+
 ## 🔎 Coverage limits
+
+The battery cases exercise simulated reads. Actual registry keys, units, and device access require a Mac with a battery.
 
 The suite checks observer delivery, error types and order, and the start and stop of simulated polling. Tests capture errors before the default handler writes to the log. Actual IOKit registration, physical power changes, timer timing, and log output depend on the device and the app’s logging setup.
 

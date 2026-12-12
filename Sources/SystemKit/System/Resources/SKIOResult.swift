@@ -25,83 +25,59 @@
 #if os(macOS)
 import Foundation
 
-/**
-    현재 장비에서 사용하고 있는 `전지 (Battery)` 정보 저장하고 있는 구조체입니다.
- 
-    - Authors: `ChangYeop-Yang`
-    - Date: `2022년도 11월 10일 목요일 23:23`
-    - Since: [beltex/SystemKit](https://github.com/beltex/SystemKit)
-    - Returns: `Optional<SKSystemApplicationVersionResult>`
- */
+/// A set of readings from one copy of the Mac's battery property table.
+///
+/// Individual fields use the same fallback values as ``SKIOBattery``. Each request owns
+/// its service reference so overlapping requests can finish independently.
 public struct SKIOBatteryResult: Codable {
-    
-    // MARK: Static Properties
-    private static var battery: SKIOBattery = SKIOBattery()
-    
-    // MARK: String Properties
-    
-    /// Same as timeRemaining(), but returns as a human readable time format, as seen in the battery status menu bar.
+    /// Estimated hours and minutes until full or empty, or `--:--` if unavailable.
     public let timeRemainingFormatted: String
-    
-    // MARK: Bool Properties
-    
-    /// Is the machine powered by AC? Plugged into the charger.
+    /// Whether the Mac reports an external power connection.
     public let poweredAC: Bool
-    
-    /// Is the battery fully charged.
+    /// Whether the battery reports a full charge.
     public let charged: Bool
-    
-    /// Is the battery charging.
+    /// Whether the battery is accepting a charge.
     public let charging: Bool
-    
-    // MARK: Double Properties
-    
-    /// What is the current charge of the machine? As seen in the battery status menu bar. This is the currentCapacity / maxCapacity.
+    /// Whole percentage from the capacity fields, or -1 for an invalid pair.
     public let charge: Double
-    
-    /// Get the current temperature of the battery.
+    /// Battery temperature rounded up to whole degrees Celsius, or zero if unavailable.
     public let temperature: Double
-    
-    // MARK: - Integer Properties
+    /// Expected cycle count for this model, or `Int.min` if unavailable.
     public let designCycleCount: Int
-    
-    /// Get the current cycle count of the battery.
+    /// Recorded charge cycles, or `Int.min` if unavailable.
     public let cycleCount: Int
-    
-    /// Get the current capacity of the battery in mAh. This is essientally the current charge of the battery.
+    /// Current capacity on the scale reported by the device, or `Int.min` if unavailable.
     public let capacity: Int
-    
-    /// Get the current max capacity of the battery in mAh. This degrades over time from the original design capacity.
+    /// The original stored name keeps the same key in previously encoded results.
     public let maxCapactiy: Int
-    
-    /// Get the designed capacity of the battery in mAh. This is a static value. The max capacity will be equal to this when new, and as it degrades over time, be less than this.
+    /// Maximum capacity on the same scale as ``capacity``, or `Int.min` if unavailable.
+    public var maxCapacity: Int { maxCapactiy }
+    /// Original design capacity, or `Int.min` if unavailable.
     public let designCapacity: Int
-    
+
+    /// Opens the service, copies the table, and releases the service on every exit path.
+    /// Initialization fails if the service or the property table is unavailable.
     public init?() {
-        
-        guard SKIOBatteryResult.battery.open() == kIOReturnSuccess else { return nil }
-        
-        self.poweredAC = SKIOBatteryResult.battery.isACPowered()
-        self.charging = SKIOBatteryResult.battery.isCharging()
-        self.charged = SKIOBatteryResult.battery.isCharged()
-        
-        self.charge = SKIOBatteryResult.battery.charge()
-        self.temperature = SKIOBatteryResult.battery.temperature()
-        
-        self.cycleCount = SKIOBatteryResult.battery.cycleCount()
-        self.designCycleCount = SKIOBatteryResult.battery.designCycleCount()
-        
-        self.capacity = SKIOBatteryResult.battery.currentCapacity()
-        self.maxCapactiy = SKIOBatteryResult.battery.maxCapactiy()
-        self.designCapacity = SKIOBatteryResult.battery.designCapacity()
-        
-        self.timeRemainingFormatted = SKIOBatteryResult.battery.timeRemainingFormatted()
-        
-        let result: kern_return_t = SKIOBatteryResult.battery.close()
-        
-        #if DEBUG
-            NSLog("[%@][%@] Action, Close Battery: %d", SKSystem.label, SKSystem.identifier, result)
-        #endif
+        var battery = SKIOBattery()
+        guard battery.open() == kIOReturnSuccess else { return nil }
+        defer { _ = battery.close() }
+        guard let reader = battery.snapshotReader() else { return nil }
+        self.init(reader: reader)
+    }
+
+    /// Builds a result from one table and reuses both capacity fields for the percentage.
+    init(reader: SKIOBattery) {
+        poweredAC = reader.isACPowered()
+        charging = reader.isCharging()
+        charged = reader.isCharged()
+        temperature = reader.temperature()
+        cycleCount = reader.cycleCount()
+        designCycleCount = reader.designCycleCount()
+        capacity = reader.currentCapacity()
+        maxCapactiy = reader.maxCapacity()
+        designCapacity = reader.designCapacity()
+        charge = reader.charge(current: capacity, maximum: maxCapactiy)
+        timeRemainingFormatted = reader.timeRemainingFormatted()
     }
 }
 
