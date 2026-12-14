@@ -75,9 +75,7 @@ final class SettingsTests: XCTestCase {
 
     #if compiler(>=6.3)
     @MainActor
-    func testAccessibilitySupportWithoutOpeningSettings() async throws {
-        try XCTSkipUnless(Bundle.main.object(forInfoDictionaryKey: "CFBundlePackageType") as? String == "APPL",
-                          "Run accessibility menu checks in an app host.")
+    func testAccessibilitySupportWithoutOpeningSettings() async {
         if #available(iOS 26.4, macOS 26.4, *) {
             for feature in [AccessibilitySettings.Feature.personalVoiceAllowAppsToRequestToUse,
                             .allowAppsToAddAudioToCalls, .assistiveTouch, .assistiveTouchDevices,

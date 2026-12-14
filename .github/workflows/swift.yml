@@ -80,9 +80,12 @@ jobs:
         id: tests
         run: |
           if ! bash .github/scripts/log-ci-step.sh "Run package tests" package-tests.log swift test; then
-            tail -40 "$RUNNER_TEMP/systemkit-logs/package-tests.log" | while IFS= read -r line; do
-              printf '::notice::%s\n' "${line//%/%25}"
-            done
+            log="$RUNNER_TEMP/systemkit-logs/package-tests.log"
+            details=$(grep -E 'Test Case|error:|Fatal error|signal|SIG[A-Z]|crash|aborted|TCC|privacy|terminated' "$log" | tail -35 || true)
+            details="$details"$'\n'"$(tail -25 "$log")"
+            details=${details//%/%25}
+            details=${details//$'\r'/%0D}
+            printf '::notice::%s\n' "${details//$'\n'/%0A}"
             exit 1
           fi
 
