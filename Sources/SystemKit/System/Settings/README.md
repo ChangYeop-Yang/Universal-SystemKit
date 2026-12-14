@@ -4,7 +4,9 @@
 
 ## Overview
 
-`SKPermissionServiceName` identifies privacy services such as contacts and screen recording. The preference pane enums describe macOS settings URLs for areas such as accessibility, sharing and privacy. Use the service-name file when looking up a permission identifier and the pane definitions when choosing a settings destination.
+`SKPermission` reads the current app's camera, microphone, contacts, calendar, reminders, photos, and notification settings without asking for access. Each status keeps the values defined by its Apple framework.
+
+`SKSettings` supplies UIKit URLs on iOS and iPadOS and opens Login Items on macOS 13 or later. The deprecated enums keep old strings readable. Do not use those strings to check access or navigate to settings.
 
 ## Contents
 

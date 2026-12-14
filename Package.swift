@@ -85,6 +85,8 @@ let package = Package(
                 cSettings: [
                     .headerSearchPath(".")
                 ]),
+        .testTarget(name: "SettingsTests", dependencies: [.target(name: InfoPackage.PackageName)],
+                    exclude: ["README.md"]),
         .testTarget(name: "SecurityMigrationTests", dependencies: [.target(name: InfoPackage.PackageObjcName)],
                     exclude: ["README.md"])
     ],

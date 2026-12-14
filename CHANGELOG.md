@@ -29,6 +29,9 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ### Added
 
+- Read app permissions with `SKPermission` and use `SKSettings` for UIKit settings URLs and macOS Login Items. [Permission guide](Documents/Guide/SKPermission.md)
+- **Breaking change:** Calls to `managePrivacyPermission(service:bundlePath:)` no longer compile. Remove the reset call and direct users to System Settings. The old service and pane enums and string-based opener are deprecated.
+
 - Added a support guide with links for questions, bug reports, feature requests, and private security reports, plus a bug report outline. [Support guide](SUPPORT.md)
 - Use `SKDispatchFileMonitor` to watch a file or folder for selected events, such as writes and deletions. Pass an event mask and a handler, then call `start()` and `stop()` to control monitoring. [File monitor guide](Documents/Guide/SKDispatchFileMonitor.md)
 - On macOS, use `SKSystemProcessResource` to look up a process by PID or list processes with details such as resident memory, virtual memory, and thread counts.

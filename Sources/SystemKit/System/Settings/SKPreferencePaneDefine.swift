@@ -1,4 +1,5 @@
 /*
+ * Copyright © 2026 Universal SystemKit. All rights reserved.
  * Copyright (c) 2022 Universal-SystemKit. All rights reserved.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -20,9 +21,55 @@
  * THE SOFTWARE.
  */
 
-#if os(macOS)
-import Foundation
+#if os(iOS)
+import UIKit
 
+/// Settings destinations that the app can open after a user action.
+///
+/// Pass the URL to UIApplication.open and check its result. Opening a page
+/// does not grant access. Read the relevant permission when the app returns.
+@MainActor
+public enum SKSettings {
+    /// The current app's page in Settings.
+    public static var appURL: URL? {
+        URL(string: UIApplication.openSettingsURLString)
+    }
+
+    /// Notification options for the current app. Before iOS 15.4, use the app page instead.
+    @available(iOS 15.4, *)
+    public static var notificationsURL: URL? {
+        if #available(iOS 16, *) {
+            return URL(string: UIApplication.openNotificationSettingsURLString)
+        }
+        return URL(string: UIApplicationOpenNotificationSettingsURLString)
+    }
+
+    #if compiler(>=6.1)
+    /// The system page where the user can choose default apps by category.
+    @available(iOS 18.3, *)
+    public static var defaultAppsURL: URL? {
+        URL(string: UIApplication.openDefaultApplicationsSettingsURLString)
+    }
+    #endif
+}
+#elseif os(macOS)
+import ServiceManagement
+
+/// System Settings actions provided by macOS.
+public enum SKSettings {
+    /// Asks macOS to show Login Items so the user can review background services.
+    ///
+    /// This call does not register a service or report whether the user changed it.
+    /// Check the service's status when the app becomes active again.
+    @MainActor
+    @available(macOS 13, *)
+    public static func openLoginItems() {
+        SMAppService.openSystemSettingsLoginItems()
+    }
+}
+
+/// Legacy strings for saved preferences. Apple does not guarantee these destinations.
+@available(*, deprecated, message: "Use SKSettings for supported destinations.")
 public enum SKDefaultPreferencePane: String, CaseIterable {
     
     case Battery = "x-apple.systempreferences:com.apple.preference.battery"
@@ -40,7 +87,9 @@ public enum SKDefaultPreferencePane: String, CaseIterable {
     case DesktopScreenEffect = "x-apple.systempreferences:com.apple.preference.desktopscreeneffect"
 }
 
-public enum SKAccessibilityPreferencePane: String, CaseIterable  {
+/// Legacy strings for saved preferences. Apple does not guarantee these destinations.
+@available(*, deprecated, message: "Use SKSettings for supported destinations.")
+public enum SKAccessibilityPreferencePane: String, CaseIterable {
 
     case Display = "x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Display"
     case Zoom = "x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Zoom"
@@ -54,6 +103,8 @@ public enum SKAccessibilityPreferencePane: String, CaseIterable  {
     case Dictation = "x-apple.systempreferences:com.apple.preference.universalaccess?SpeakableItems"
 }
 
+/// Legacy strings for saved preferences. Apple does not guarantee these destinations.
+@available(*, deprecated, message: "Use SKSettings for supported destinations.")
 public enum SKSharingPreferencePane: String, CaseIterable {
     
     case Main = "x-apple.systempreferences:com.apple.preferences.sharing"
@@ -69,12 +120,16 @@ public enum SKSharingPreferencePane: String, CaseIterable {
     case RemoteManagement = "x-apple.systempreferences:com.apple.preferences.sharing?Services_ARDService"
 }
 
+/// Legacy strings for saved preferences. Apple does not guarantee these destinations.
+@available(*, deprecated, message: "Use SKSettings for supported destinations.")
 public enum SKDictationSpeechPreferencePane: String, CaseIterable {
     
     case Dictation = "x-apple.systempreferences:com.apple.preference.speech?Dictation"
     case TextToSpeech = "x-apple.systempreferences:com.apple.preference.speech?TTS"
 }
 
+/// Legacy strings for saved preferences. Apple does not guarantee these destinations.
+@available(*, deprecated, message: "Use SKSettings for supported destinations.")
 public enum SKSecurityPrivacyPreferencePane: String, CaseIterable {
     
     case Main = "x-apple.systempreferences:com.apple.preference.security"

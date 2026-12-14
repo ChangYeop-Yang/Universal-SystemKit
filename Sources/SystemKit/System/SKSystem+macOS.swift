@@ -271,43 +271,24 @@ public extension SKSystem {
         return result
     }
     
-    /**
-        `PreferencePane` 경로를 입력받아서 `시스템 환경설정 (System Preference)` 창을 켭니다.
-
-        - NOTE: `@discardableResult`
-        - Parameters:
-            - preferencePane: `PreferencePane` 경로를 입력받는 변수
-        - Returns: `Bool`
-     */
+    /// Opens a caller-supplied URL with the default handler.
+    ///
+    /// - Parameter preferencePane: A URL string from a trusted source.
+    /// - Returns: Whether the workspace accepted the URL. This does not confirm which page appeared.
+    @available(*, deprecated, message: "Use SKSettings for supported destinations.")
     @discardableResult
     final func openPreferencePane(preferencePane: String) -> Bool {
-        
-        logger.debug("[SKSystem] Move to System Preferences based on \(preferencePane) PreferencePane.")
-        
         guard let url = URL(string: preferencePane) else {
-            logger.error("[SKSystem] This is an invalid PreferencePane.")
+            logger.error("[SKSystem] Invalid settings URL.")
             return false
         }
-        
         return NSWorkspace.shared.open(url)
     }
-    
-    /**
-        `tccutil` 명령어를 통하여 입력 된 애플리케이션 권한을 초기화 작업을 수행합니다.
 
-        - Requires: Use more than `macOS Sierra (10.12)`
-        - Parameters:
-            - service: `SKPermissionServiceName` 입력받는 변수
-            - bundlePath: Application Bundle Path를 입력받는 변수
-        - Returns: `Bool`
-     */
-    @available(macOS 10.12, *)
-    final func managePrivacyPermission(service: SKPermissionServiceName, bundlePath: String) {
-                
-        let arguments: [String] = ["reset", service.rawValue, bundlePath]
-        SKProcess.shared.run(launchPath: "/usr/bin/tccutil", arguments: arguments)
-    }
-    
+    /// Public APIs do not let an app reset another app's privacy choices.
+    @available(*, unavailable, message: "Ask the user to change access in System Settings.")
+    final func managePrivacyPermission(service: SKPermissionServiceName, bundlePath: String) {}
+
     /**
         `.pkg` 또는 `.app` 확장자를 가진 파일에 대하여 코드 서명을 검증하는 함수입니다.
 

@@ -4,11 +4,12 @@
 
 ## Overview
 
-The package test target checks whether a Swift CommonCrypto implementation can read and reproduce ciphertext from `SystemKit_Objc`. Run `swift test --filter SecurityMigrationTests` from the package root on macOS.
+Run `swift test` on macOS to check permission queries and AES migration. The migration suite checks whether a Swift CommonCrypto implementation can read and reproduce ciphertext from `SystemKit_Objc`.
 
 ## Contents
 
 - [SecurityMigrationTests](SecurityMigrationTests/README.md)
+- [SettingsTests](SettingsTests/README.md)
 
 ---
 

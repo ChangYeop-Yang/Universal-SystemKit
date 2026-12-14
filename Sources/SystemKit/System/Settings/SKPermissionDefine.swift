@@ -1,4 +1,5 @@
 /*
+ * Copyright © 2026 Universal SystemKit. All rights reserved.
  * Copyright (c) 2022 Universal-SystemKit. All rights reserved.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -21,9 +22,76 @@
  */
 
 #if os(iOS) || os(macOS)
-import Foundation
+import AVFoundation
+import Contacts
+import EventKit
+import Photos
+import UserNotifications
 
-// MARK: - Enum
+/// Reads the current app's access without asking the user for permission.
+///
+/// Read the status again when the app returns from Settings. A user can
+/// change access while the app is in the background. Each framework keeps
+/// its own status values, including limited and write-only access.
+public enum SKPermission {
+
+    /// The app's access to video capture. This does not check for a connected camera.
+    @available(macCatalyst 14.0, *)
+    public static var camera: AVAuthorizationStatus {
+        AVCaptureDevice.authorizationStatus(for: .video)
+    }
+
+    /// The app's access to audio capture, independent of camera access.
+    @available(macCatalyst 14.0, *)
+    public static var microphone: AVAuthorizationStatus {
+        AVCaptureDevice.authorizationStatus(for: .audio)
+    }
+
+    /// Access to contact records. Limited access covers only the contacts the user selected.
+    public static var contacts: CNAuthorizationStatus {
+        CNContactStore.authorizationStatus(for: .contacts)
+    }
+
+    /// Access to calendar events. Write-only access lets the app add events without reading existing ones.
+    public static var calendar: EKAuthorizationStatus {
+        EKEventStore.authorizationStatus(for: .event)
+    }
+
+    /// Access to reminders. A calendar grant does not cover reminders.
+    public static var reminders: EKAuthorizationStatus {
+        EKEventStore.authorizationStatus(for: .reminder)
+    }
+
+    /// Read and write access to the photo library, including access to selected photos.
+    ///
+    /// Older systems have a single status. Use it only when the system cannot
+    /// report separate access levels, so limited access stays visible.
+    public static var photos: PHAuthorizationStatus {
+        if #available(iOS 14, macOS 11, macCatalyst 14, *) {
+            return PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        }
+        return PHPhotoLibrary.authorizationStatus()
+    }
+
+    /// Permission to save photos without requesting access to existing items.
+    @available(iOS 14, macOS 11, macCatalyst 14, *)
+    public static var addPhotos: PHAuthorizationStatus {
+        PHPhotoLibrary.authorizationStatus(for: .addOnly)
+    }
+
+    /// Reads notification access and delivery options for the current app.
+    ///
+    /// Check individual options such as alerts and sounds even when the user
+    /// allows notifications. Call this method from an app with a bundle identifier.
+    ///
+    /// - Returns: The system's current notification settings, including provisional access.
+    public static func notificationSettings() async -> UNNotificationSettings {
+        await UNUserNotificationCenter.current().notificationSettings()
+    }
+}
+
+/// Legacy identifiers for reading values saved by earlier versions of SystemKit.
+@available(*, deprecated, message: "Use SKPermission to read the current app's access.")
 public enum SKPermissionServiceName: String, CaseIterable {
 
     case All = "All"
