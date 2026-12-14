@@ -50,7 +50,7 @@ final class SettingsTests: XCTestCase {
     }
 
     @MainActor
-    func testLocationUsesExistingManager() {
+    func testLocationUsesExistingManager() async {
         let manager = CLLocationManager()
         if #available(iOS 14, macOS 11, *) {
             XCTAssertEqual(SKPermission.location(using: manager), manager.authorizationStatus)
@@ -75,13 +75,17 @@ final class SettingsTests: XCTestCase {
 
     #if compiler(>=6.3)
     @MainActor
-    func testAccessibilitySupportWithoutOpeningSettings() {
+    func testAccessibilitySupportWithoutOpeningSettings() async {
         if #available(iOS 26.4, macOS 26.4, *) {
             for feature in [AccessibilitySettings.Feature.personalVoiceAllowAppsToRequestToUse,
                             .allowAppsToAddAudioToCalls, .assistiveTouch, .assistiveTouchDevices,
                             .dwellControl, .captionStyles] {
-                XCTAssertEqual(SKSettings.canOpenAccessibility(feature),
-                               AccessibilitySettings.canOpenSettings(for: feature))
+                if Bundle.main.bundleURL.pathExtension == "app" {
+                    XCTAssertEqual(SKSettings.canOpenAccessibility(feature),
+                                   AccessibilitySettings.canOpenSettings(for: feature))
+                } else {
+                    XCTAssertFalse(SKSettings.canOpenAccessibility(feature))
+                }
             }
         }
     }
