@@ -22,7 +22,19 @@
  */
 
 #if os(iOS) || os(macOS)
+import AppTrackingTransparency
 import AVFoundation
+import CoreBluetooth
+import CoreLocation
+import Speech
+#if os(macOS)
+import ApplicationServices
+#else
+import CoreMotion
+#if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+import AlarmKit
+#endif
+#endif
 import Contacts
 import EventKit
 import Photos
@@ -78,6 +90,92 @@ public enum SKPermission {
     public static var addPhotos: PHAuthorizationStatus {
         PHPhotoLibrary.authorizationStatus(for: .addOnly)
     }
+
+    /// Reads location access without starting location updates.
+    ///
+    /// - Parameter manager: The app's existing manager. Call this on the thread that created it.
+    /// - Returns: The app's current access, including when it can receive updates.
+    public static func location(using manager: CLLocationManager) -> CLAuthorizationStatus {
+        if #available(iOS 14, macOS 11, *) {
+            return manager.authorizationStatus
+        }
+        return CLLocationManager.authorizationStatus()
+    }
+
+    /// Reads the level of detail allowed for location updates.
+    ///
+    /// - Parameter manager: The same manager used to check location access.
+    /// - Returns: Full or reduced accuracy. Check location access before interpreting this value.
+    @available(iOS 14, macOS 11, *)
+    public static func locationAccuracy(using manager: CLLocationManager) -> CLAccuracyAuthorization {
+        manager.accuracyAuthorization
+    }
+
+    /// Bluetooth access for the app. This check does not start a scan or report radio power.
+    @available(iOS 13.1, macCatalyst 13.1, *)
+    public static var bluetooth: CBManagerAuthorization {
+        CBManager.authorization
+    }
+
+    /// Permission to recognize speech. Live input also requires microphone access.
+    public static var speechRecognition: SFSpeechRecognizerAuthorizationStatus {
+        SFSpeechRecognizer.authorizationStatus()
+    }
+
+    /// The user's choice about tracking across other companies' apps and websites.
+    @available(iOS 14, macOS 11, *)
+    public static var tracking: ATTrackingManager.AuthorizationStatus {
+        ATTrackingManager.trackingAuthorizationStatus
+    }
+
+    /// Access to the user's Personal Voice. A grant does not mean a voice is available.
+    @available(iOS 17, macOS 14, *)
+    public static var personalVoice: AVSpeechSynthesizer.PersonalVoiceAuthorizationStatus {
+        AVSpeechSynthesizer.personalVoiceAuthorizationStatus
+    }
+
+    #if os(macOS)
+    /// Whether macOS trusts this process to use accessibility features to control other apps.
+    public static var isAccessibilityTrusted: Bool {
+        AXIsProcessTrusted()
+    }
+
+    /// Whether this process already has screen capture access. This check does not record the screen.
+    public static var canCaptureScreen: Bool {
+        CGPreflightScreenCaptureAccess()
+    }
+
+    /// Whether the process can listen to input events from other apps.
+    public static var canMonitorInput: Bool {
+        CGPreflightListenEventAccess()
+    }
+
+    /// Whether the process can send input events. Listening and sending use separate checks.
+    public static var canPostEvents: Bool {
+        CGPreflightPostEventAccess()
+    }
+    #elseif !targetEnvironment(macCatalyst)
+    /// Access to motion activity records. Device support is a separate check.
+    public static var motionActivity: CMAuthorizationStatus {
+        CMMotionActivityManager.authorizationStatus()
+    }
+
+    #if compiler(>=6.1)
+    /// Access to add app audio to calls. The system can disable the service for all apps.
+    @available(iOS 18.2, *)
+    public static var microphoneInjection: AVAudioApplication.MicrophoneInjectionPermission {
+        AVAudioApplication.shared.microphoneInjectionPermission
+    }
+    #endif
+
+    #if canImport(AlarmKit)
+    /// Permission to schedule AlarmKit alarms. Notification access does not grant this permission.
+    @available(iOS 26, *)
+    public static var alarms: AlarmManager.AuthorizationState {
+        AlarmManager.shared.authorizationState
+    }
+    #endif
+    #endif
 
     /// Reads notification access and delivery options for the current app.
     ///

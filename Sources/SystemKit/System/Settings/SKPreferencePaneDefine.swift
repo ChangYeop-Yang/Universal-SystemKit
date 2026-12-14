@@ -21,6 +21,57 @@
  * THE SOFTWARE.
  */
 
+#if os(iOS) || os(macOS)
+import AuthenticationServices
+#if compiler(>=6.0)
+import Accessibility
+#endif
+
+public extension SKSettings {
+    /// Opens the page where the user selects AutoFill providers.
+    ///
+    /// - Throws: The system error if the page cannot open. The user chooses whether to enable a provider.
+    @MainActor
+    @available(iOS 17, macOS 14, *)
+    static func openAutoFillProviders() async throws {
+        try await ASSettingsHelper.openCredentialProviderAppSettings()
+    }
+
+    /// Opens the provider list for verification codes without changing the selection.
+    ///
+    /// - Throws: The error returned by Authentication Services if the page cannot open.
+    @MainActor
+    @available(iOS 17, macOS 14, *)
+    static func openVerificationCodeProviders() async throws {
+        try await ASSettingsHelper.openVerificationCodeAppSettings()
+    }
+
+    #if compiler(>=6.0)
+    /// Opens a system accessibility page after the user selects a feature.
+    ///
+    /// - Parameter feature: An Apple settings destination available in the app's SDK.
+    /// - Throws: The system error if the device cannot open the requested page.
+    @MainActor
+    @available(iOS 18, macOS 15, *)
+    static func openAccessibility(_ feature: AccessibilitySettings.Feature) async throws {
+        try await AccessibilitySettings.openSettings(for: feature)
+    }
+
+    #if compiler(>=6.3)
+    /// Checks a destination before showing a link on devices with different accessibility features.
+    ///
+    /// - Parameter feature: The page the app plans to open.
+    /// - Returns: Whether this device supports opening the page. This check does not change settings.
+    @MainActor
+    @available(iOS 26.4, macOS 26.4, *)
+    static func canOpenAccessibility(_ feature: AccessibilitySettings.Feature) -> Bool {
+        AccessibilitySettings.canOpenSettings(for: feature)
+    }
+    #endif
+    #endif
+}
+#endif
+
 #if os(iOS)
 import UIKit
 

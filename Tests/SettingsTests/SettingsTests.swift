@@ -1,7 +1,22 @@
 // Copyright © 2026 Universal SystemKit. All rights reserved.
 
 #if os(macOS) || os(iOS)
+import AppTrackingTransparency
 import AVFoundation
+import CoreBluetooth
+import CoreLocation
+import Speech
+#if compiler(>=6.3)
+import Accessibility
+#endif
+#if os(macOS)
+import ApplicationServices
+#else
+import CoreMotion
+#if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+import AlarmKit
+#endif
+#endif
 import Contacts
 import EventKit
 import Photos
@@ -33,6 +48,67 @@ final class SettingsTests: XCTestCase {
             XCTAssertEqual(SKPermission.photos, PHPhotoLibrary.authorizationStatus())
         }
     }
+
+    @MainActor
+    func testLocationUsesExistingManager() {
+        let manager = CLLocationManager()
+        if #available(iOS 14, macOS 11, *) {
+            XCTAssertEqual(SKPermission.location(using: manager), manager.authorizationStatus)
+            XCTAssertEqual(SKPermission.locationAccuracy(using: manager), manager.accuracyAuthorization)
+        } else {
+            XCTAssertEqual(SKPermission.location(using: manager), CLLocationManager.authorizationStatus())
+        }
+    }
+
+    func testServicePermissions() {
+        if #available(iOS 13.1, macCatalyst 13.1, *) {
+            XCTAssertEqual(SKPermission.bluetooth, CBManager.authorization)
+        }
+        XCTAssertEqual(SKPermission.speechRecognition, SFSpeechRecognizer.authorizationStatus())
+        if #available(iOS 14, macOS 11, *) {
+            XCTAssertEqual(SKPermission.tracking, ATTrackingManager.trackingAuthorizationStatus)
+        }
+        if #available(iOS 17, macOS 14, *) {
+            XCTAssertEqual(SKPermission.personalVoice, AVSpeechSynthesizer.personalVoiceAuthorizationStatus)
+        }
+    }
+
+    #if compiler(>=6.3)
+    @MainActor
+    func testAccessibilitySupportWithoutOpeningSettings() {
+        if #available(iOS 26.4, macOS 26.4, *) {
+            for feature in [AccessibilitySettings.Feature.personalVoiceAllowAppsToRequestToUse,
+                            .allowAppsToAddAudioToCalls, .assistiveTouch, .assistiveTouchDevices,
+                            .dwellControl, .captionStyles] {
+                XCTAssertEqual(SKSettings.canOpenAccessibility(feature),
+                               AccessibilitySettings.canOpenSettings(for: feature))
+            }
+        }
+    }
+    #endif
+
+    #if os(macOS)
+    func testProcessAccessWithoutPrompting() {
+        XCTAssertEqual(SKPermission.isAccessibilityTrusted, AXIsProcessTrusted())
+        XCTAssertEqual(SKPermission.canCaptureScreen, CGPreflightScreenCaptureAccess())
+        XCTAssertEqual(SKPermission.canMonitorInput, CGPreflightListenEventAccess())
+        XCTAssertEqual(SKPermission.canPostEvents, CGPreflightPostEventAccess())
+    }
+    #elseif !targetEnvironment(macCatalyst)
+    func testMobileServicePermissions() {
+        XCTAssertEqual(SKPermission.motionActivity, CMMotionActivityManager.authorizationStatus())
+        #if compiler(>=6.1)
+        if #available(iOS 18.2, *) {
+            XCTAssertEqual(SKPermission.microphoneInjection, AVAudioApplication.shared.microphoneInjectionPermission)
+        }
+        #endif
+        #if canImport(AlarmKit)
+        if #available(iOS 26, *) {
+            XCTAssertEqual(SKPermission.alarms, AlarmManager.shared.authorizationState)
+        }
+        #endif
+    }
+    #endif
 
     #if os(iOS)
     @MainActor
