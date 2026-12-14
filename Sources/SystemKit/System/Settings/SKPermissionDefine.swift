@@ -93,6 +93,9 @@ public enum SKPermission {
 
     /// Reads location access without starting location updates.
     ///
+    /// A new manager may report an initial value before Core Location sends its first update.
+    /// Read the status again when the manager's delegate receives an authorization change.
+    ///
     /// - Parameter manager: The app's existing manager. Call this on the thread that created it.
     /// - Returns: The app's current access, including when it can receive updates.
     public static func location(using manager: CLLocationManager) -> CLAuthorizationStatus {

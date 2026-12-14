@@ -33,7 +33,7 @@ iOS·iPadOS 13 이상과 macOS 10.15 이상에서 `SKPermission`으로 현재 �
 | `canCaptureScreen` | — | 10.15+ | 현재 프로세스의 [화면 기록 접근](https://developer.apple.com/documentation/coregraphics/cgpreflightscreencaptureaccess()) 여부 |
 | `canMonitorInput`, `canPostEvents` | — | 10.15+ | 다른 앱의 입력 감시와 입력 이벤트 전송을 각각 확인 |
 
-위치 조회에는 기존 매니저를 생성한 스레드에서 같은 인스턴스를 전달하세요. macOS 전용 네 가지 검사에서 `false`는 현재 접근할 수 없다는 뜻이며 사용자가 명시적으로 거부했는지는 구분하지 않습니다. 통화 오디오 조회는 Swift 6.1 이상, 알람 조회는 AlarmKit을 포함하는 SDK가 필요합니다. 알람 권한을 요청하는 앱은 `NSAlarmKitUsageDescription`을 작성하세요.
+위치 조회에는 기존 매니저를 생성한 스레드에서 같은 인스턴스를 전달하세요. 생성 직후에는 아직 상태가 결정되지 않았을 수 있습니다. iOS 14·macOS 11 이상에서는 [locationManagerDidChangeAuthorization(_:)](https://developer.apple.com/documentation/corelocation/cllocationmanagerdelegate/locationmanagerdidchangeauthorization(_:))에서 접근 범위와 정확도를 다시 읽으세요. 이전 버전에서는 `locationManager(_:didChangeAuthorization:)`을 사용하세요. macOS 전용 네 가지 검사에서 `false`는 현재 접근할 수 없다는 뜻이며 사용자가 명시적으로 거부했는지는 구분하지 않습니다. 통화 오디오 조회는 Swift 6.1 이상, 알람 조회는 AlarmKit을 포함하는 SDK가 필요합니다. 알람 권한을 요청하는 앱은 `NSAlarmKitUsageDescription`을 작성하세요.
 
 ```swift
 import SystemKit

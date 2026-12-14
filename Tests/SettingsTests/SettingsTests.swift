@@ -49,14 +49,31 @@ final class SettingsTests: XCTestCase {
         }
     }
 
+    // Core Location can update the initial status between two reads on a new manager.
+    @available(iOS 14, macOS 11, *)
+    private final class LocationStub: CLLocationManager {
+        var access: CLAuthorizationStatus = .notDetermined
+        var accuracy: CLAccuracyAuthorization = .reducedAccuracy
+
+        override var authorizationStatus: CLAuthorizationStatus { access }
+        override var accuracyAuthorization: CLAccuracyAuthorization { accuracy }
+    }
+
     @MainActor
     func testLocationUsesExistingManager() async {
-        let manager = CLLocationManager()
         if #available(iOS 14, macOS 11, *) {
-            XCTAssertEqual(SKPermission.location(using: manager), manager.authorizationStatus)
-            XCTAssertEqual(SKPermission.locationAccuracy(using: manager), manager.accuracyAuthorization)
+            let manager = LocationStub()
+            XCTAssertEqual(SKPermission.location(using: manager), .notDetermined)
+            manager.access = .denied
+            XCTAssertEqual(SKPermission.location(using: manager), .denied)
+
+            manager.access = .authorizedAlways
+            XCTAssertEqual(SKPermission.location(using: manager), .authorizedAlways)
+            XCTAssertEqual(SKPermission.locationAccuracy(using: manager), .reducedAccuracy)
+            manager.accuracy = .fullAccuracy
+            XCTAssertEqual(SKPermission.locationAccuracy(using: manager), .fullAccuracy)
         } else {
-            XCTAssertEqual(SKPermission.location(using: manager), CLLocationManager.authorizationStatus())
+            XCTAssertEqual(SKPermission.location(using: CLLocationManager()), CLLocationManager.authorizationStatus())
         }
     }
 

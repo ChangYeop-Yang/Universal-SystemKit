@@ -29,7 +29,7 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ### Added
 
-- Added location, Bluetooth, speech, tracking, Personal Voice, motion, call audio, and alarm checks, plus macOS process access checks. Open AutoFill, verification code, and accessibility settings through Apple frameworks.
+- Added location, Bluetooth, speech, tracking, Personal Voice, motion, call audio, and alarm checks, plus macOS process access checks. Open AutoFill, verification code, and accessibility settings through Apple frameworks. Test location changes with a controlled manager to avoid timing issues during startup.
 - Read app permissions with `SKPermission` and use `SKSettings` for UIKit settings URLs and macOS Login Items. [Permission guide](Documents/Guide/SKPermission.md)
 - **Breaking change:** Calls to `managePrivacyPermission(service:bundlePath:)` no longer compile. Remove the reset call and direct users to System Settings. The old service and pane enums and string-based opener are deprecated.
 
