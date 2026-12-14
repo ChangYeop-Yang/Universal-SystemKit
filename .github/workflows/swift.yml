@@ -1,3 +1,4 @@
+# Copyright © 2026 Universal SystemKit. All rights reserved.
 # Copyright (c) 2026 ChangYeop-Yang. All rights reserved.
 
 name: "🐦 Swift Workflow: Build the Swift Package"
@@ -75,10 +76,18 @@ jobs:
           plutil -lint "$resource"
           cmp Sources/SystemKit/PrivacyInfo.xcprivacy "$resource"
 
-      - name: Test AES migration
-        id: migration
+      - name: Run package tests
+        id: tests
         run: |
-          bash .github/scripts/log-ci-step.sh "Test AES migration" aes-tests.log swift test --filter SecurityMigrationTests
+          if ! bash .github/scripts/log-ci-step.sh "Run package tests" package-tests.log swift test; then
+            log="$RUNNER_TEMP/systemkit-logs/package-tests.log"
+            details=$(grep -E 'Test Case|error:|Fatal error|signal|SIG[A-Z]|crash|aborted|TCC|privacy|terminated' "$log" | tail -35 || true)
+            details="$details"$'\n'"$(tail -25 "$log")"
+            details=${details//%/%25}
+            details=${details//$'\r'/%0D}
+            printf '::notice::%s\n' "${details//$'\n'/%0A}"
+            exit 1
+          fi
 
       # Keep the tool and build logs available when a step fails after checkout.
       - name: 📦 Upload build logs
@@ -106,7 +115,7 @@ jobs:
           | Check Xcode and Swift versions | ${{ fromJSON(env.SUMMARY_RESULTS)[steps.toolchain.outcome || 'skipped'] }} |
           | Build Swift package | ${{ fromJSON(env.SUMMARY_RESULTS)[steps.build.outcome || 'skipped'] }} |
           | Test Swift package as a dependency | ${{ fromJSON(env.SUMMARY_RESULTS)[steps.smoke_test.outcome || 'skipped'] }} |
-          | Test AES migration | ${{ fromJSON(env.SUMMARY_RESULTS)[steps.migration.outcome || 'skipped'] }} |
+          | Run package tests | ${{ fromJSON(env.SUMMARY_RESULTS)[steps.tests.outcome || 'skipped'] }} |
           | Upload build logs | ${{ fromJSON(env.SUMMARY_RESULTS)[steps.logs.outcome || 'skipped'] }} |
 
           ${{ steps.logs.outputs.artifact-url && format('📦 [Download build logs]({0})', steps.logs.outputs.artifact-url) || '📦 No artifact was uploaded.' }}
