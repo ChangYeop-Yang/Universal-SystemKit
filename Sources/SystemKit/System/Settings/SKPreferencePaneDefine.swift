@@ -23,7 +23,6 @@
 
 #if os(iOS) || os(macOS)
 import AuthenticationServices
-import Foundation
 #if compiler(>=6.0)
 import Accessibility
 #endif
@@ -62,13 +61,11 @@ public extension SKSettings {
     /// Checks a destination before showing a link on devices with different accessibility features.
     ///
     /// - Parameter feature: The page the app plans to open.
-    /// - Returns: Whether the app can open this page. A command-line process or test runner
-    ///   without a host app returns `false` without contacting the system settings service.
+    /// - Returns: Whether this device supports opening the page from the app.
     @MainActor
     @available(iOS 26.4, macOS 26.4, *)
     static func canOpenAccessibility(_ feature: AccessibilitySettings.Feature) -> Bool {
-        guard Bundle.main.bundleURL.pathExtension == "app" else { return false }
-        return AccessibilitySettings.canOpenSettings(for: feature)
+        AccessibilitySettings.canOpenSettings(for: feature)
     }
     #endif
     #endif

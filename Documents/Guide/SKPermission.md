@@ -66,7 +66,7 @@ func checkAccess() async {
 | 머무르기 제어 | `openAccessibility(.dwellControl)` | 26 / 26 |
 | 자막 스타일 | `openAccessibility(.captionStyles)` | 26.4 / 26.4 |
 
-표의 버전은 API가 도입된 시점입니다. 기기에 따라 실제로 열 수 있는 메뉴가 다릅니다. 손쉬운 사용 메뉴는 Swift 6.0 이상과 해당 항목이 포함된 SDK가 필요합니다. Swift 6.3 이상과 OS 26.4 이상에서는 메뉴를 표시하기 전에 지원 여부를 확인할 수 있습니다. 앱 없이 실행하는 명령줄 도구나 SwiftPM 테스트에서 `canOpenAccessibility`는 시스템 서비스에 연결하지 않고 `false`를 반환합니다.
+표의 버전은 API가 도입된 시점입니다. 기기에 따라 실제로 열 수 있는 메뉴가 다릅니다. 손쉬운 사용 메뉴는 Swift 6.0 이상과 해당 항목이 포함된 SDK가 필요합니다. Swift 6.3 이상과 OS 26.4 이상에서는 메뉴를 표시하기 전에 지원 여부를 확인할 수 있습니다. 이 검사는 설정 화면을 여는 앱 안에서 실행하세요.
 
 ```swift
 import SystemKit

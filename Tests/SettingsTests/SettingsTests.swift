@@ -75,17 +75,15 @@ final class SettingsTests: XCTestCase {
 
     #if compiler(>=6.3)
     @MainActor
-    func testAccessibilitySupportWithoutOpeningSettings() async {
+    func testAccessibilitySupportWithoutOpeningSettings() async throws {
+        try XCTSkipUnless(Bundle.main.object(forInfoDictionaryKey: "CFBundlePackageType") as? String == "APPL",
+                          "Run accessibility menu checks in an app host.")
         if #available(iOS 26.4, macOS 26.4, *) {
             for feature in [AccessibilitySettings.Feature.personalVoiceAllowAppsToRequestToUse,
                             .allowAppsToAddAudioToCalls, .assistiveTouch, .assistiveTouchDevices,
                             .dwellControl, .captionStyles] {
-                if Bundle.main.bundleURL.pathExtension == "app" {
-                    XCTAssertEqual(SKSettings.canOpenAccessibility(feature),
-                                   AccessibilitySettings.canOpenSettings(for: feature))
-                } else {
-                    XCTAssertFalse(SKSettings.canOpenAccessibility(feature))
-                }
+                XCTAssertEqual(SKSettings.canOpenAccessibility(feature),
+                               AccessibilitySettings.canOpenSettings(for: feature))
             }
         }
     }
