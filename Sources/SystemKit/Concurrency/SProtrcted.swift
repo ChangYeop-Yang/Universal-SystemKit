@@ -28,12 +28,17 @@ import Foundation
 
 /// Serializes synchronous access to one value.
 ///
+/// Use `@SProtrcted var count = 0` for a stored property or `SProtrcted(0)`
+/// for a standalone value. Copies of a containing structure share the same
+/// wrapper, value, and lock.
+///
 /// Keep each closure short. The lock is not recursive. Calling back into the same
 /// instance or waiting for work that needs its lock can cause a deadlock.
 /// For a read followed by an update, use a single `write` closure.
 ///
 /// The lock protects the stored value only while the closure runs. If the value
 /// contains a reference, other owners can still access that object directly.
+@propertyWrapper
 public final class SProtrcted<Value> {
     private let lock = NSLock()
     private var value: Value
@@ -44,6 +49,35 @@ public final class SProtrcted<Value> {
     public init(_ value: Value) {
         self.value = value
     }
+
+    /// Creates the wrapper for a property with an initial value.
+    ///
+    /// - Parameter wrappedValue: The value assigned in the property declaration.
+    public convenience init(wrappedValue: Value) {
+        self.init(wrappedValue)
+    }
+
+    /// Reads, replaces, or modifies the stored value under its lock.
+    ///
+    /// A single in-place operation such as `count += 1` holds the lock for the
+    /// entire update. An assignment such as `count = count + 1` reads and writes
+    /// separately. Use `$count.write` to group several steps.
+    ///
+    /// - Important: Keep `inout` access synchronous. Do not pass the property to
+    ///   an async function or access it again until the modification ends.
+    public var wrappedValue: Value {
+        get { read { $0 } }
+        set { write(newValue) }
+        _modify {
+            // Without this accessor, Swift can release the lock between a read and its writeback.
+            lock.lock()
+            defer { lock.unlock() }
+            yield &value
+        }
+    }
+
+    /// The same wrapper, available as `$property` for locked reads and updates.
+    public var projectedValue: SProtrcted<Value> { self }
 
     /// Reads the value while other reads and writes wait.
     ///

@@ -29,7 +29,7 @@ This file lists notable changes to Universal SystemKit. The format follows [Keep
 
 ### Added
 
-- Added `SProtrcted` for synchronous reads, updates, and replacements. Comparisons take separate snapshots to avoid nested locks. [Usage and locking rules](Sources/SystemKit/Concurrency/README.md)
+- Added `SProtrcted` for standalone use and as a property wrapper. In-place mutations such as `+=` and array appends share the same lock as projected reads and writes. Comparisons take separate snapshots to avoid nested locks. [Usage and locking rules](Sources/SystemKit/Concurrency/README.md)
 
 - Added a support guide with links for questions, bug reports, feature requests, and private security reports, plus a bug report outline. [Support guide](SUPPORT.md)
 - Use `SKDispatchFileMonitor` to watch a file or folder for selected events, such as writes and deletions. Pass an event mask and a handler, then call `start()` and `stop()` to control monitoring. [File monitor guide](Documents/Guide/SKDispatchFileMonitor.md)

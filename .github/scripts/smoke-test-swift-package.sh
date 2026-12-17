@@ -37,6 +37,15 @@ import Foundation
 import SystemKit
 import SystemKit_Objc
 
+struct State {
+    @SProtrcted var count = 0
+}
+
+let state = State()
+state.count += 1
+state.$count.write { $0 += 1 }
+precondition(state.count == 2, "The property and its projection must share storage.")
+
 let counter = SProtrcted(0)
 counter.write { $0 += 1 }
 precondition(counter.read { $0 } == 1, "The protected update was lost.")
