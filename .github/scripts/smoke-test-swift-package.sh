@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright © 2026 Universal SystemKit. All rights reserved.
 set -euo pipefail
 
 package_root=${GITHUB_WORKSPACE:-$PWD}
@@ -36,6 +37,9 @@ import Foundation
 import SystemKit
 import SystemKit_Objc
 
+let counter = SProtrcted(0)
+counter.write { $0 += 1 }
+precondition(counter.read { $0 } == 1, "The protected update was lost.")
 precondition(!SystemKit.version.isEmpty, "SystemKit did not report a version.")
 precondition(NSStringFromClass(SKSecurity.self) == "SKSecurity", "SystemKit_Objc did not provide SKSecurity.")
 print("The Swift package consumer used SystemKit and SystemKit_Objc successfully.")

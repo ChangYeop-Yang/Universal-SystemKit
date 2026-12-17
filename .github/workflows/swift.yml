@@ -1,3 +1,4 @@
+# Copyright © 2026 Universal SystemKit. All rights reserved.
 # Copyright (c) 2026 ChangYeop-Yang. All rights reserved.
 
 name: "🐦 Swift Workflow: Build the Swift Package"
@@ -74,6 +75,9 @@ jobs:
           test -n "$resource"
           plutil -lint "$resource"
           cmp Sources/SystemKit/PrivacyInfo.xcprivacy "$resource"
+
+      - name: Test protected values
+        run: swift test --filter SProtrctedTests
 
       - name: Test AES migration
         id: migration
